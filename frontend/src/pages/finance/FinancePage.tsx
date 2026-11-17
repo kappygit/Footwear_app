@@ -10,8 +10,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 
 export const FinancePage: React.FC = () => {
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'payments' | 'ledgers' | 'distributors'>('payments');
   const [payments, setPayments] = useState<any[]>([]);
   const [ledgerEntries, setLedgerEntries] = useState<any[]>([]);
@@ -75,7 +77,7 @@ export const FinancePage: React.FC = () => {
     e.preventDefault();
     const amount = parseFloat(paymentAmount) || 0;
     if (amount <= 0) {
-      alert('Payment amount must be greater than zero');
+      showToast('Payment amount must be greater than zero', 'warning');
       return;
     }
 
@@ -94,12 +96,12 @@ export const FinancePage: React.FC = () => {
         docstatus: 1, // Submit
       });
 
-      alert(`Payment of Rs ${amount.toLocaleString('en-IN')} recorded successfully!`);
+      showToast(`Payment of Rs ${amount.toLocaleString('en-IN')} recorded successfully!`, 'success', 'Payment Logged');
       setIsNewPaymentOpen(false);
       fetchFinance();
     } catch (err: any) {
       console.error('Payment error:', err);
-      alert('Failed to record payment. Ensure you are signed in with finance permissions.');
+      showToast(err.userMessage || 'Failed to record payment. Ensure you have finance permissions.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -122,7 +124,7 @@ export const FinancePage: React.FC = () => {
         credit_limit: parseFloat(distCreditLimit) || 500000,
       });
 
-      alert(`Distributor "${distName}" onboarded successfully!`);
+      showToast(`Distributor "${distName}" onboarded successfully!`, 'success', 'Distributor Registered');
       setIsNewDistributorOpen(false);
       setDistName('');
       setDistContact('');
@@ -133,7 +135,7 @@ export const FinancePage: React.FC = () => {
       fetchFinance();
     } catch (err: any) {
       console.error('Distributor creation error:', err);
-      alert('Failed to onboard distributor.');
+      showToast(err.userMessage || 'Failed to onboard distributor.', 'error');
     } finally {
       setSubmitting(false);
     }

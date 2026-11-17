@@ -13,8 +13,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 
 export const CrmPage: React.FC = () => {
+  const { showToast } = useToast();
   const [leads, setLeads] = useState<any[]>([]);
   const [sources, setSources] = useState<any[]>([]);
   const [stages, setStages] = useState<any[]>([]);
@@ -78,6 +80,7 @@ export const CrmPage: React.FC = () => {
         estimated_monthly_pairs: parseInt(estimatedPairs, 10) || 0,
         notes: notes,
       });
+      showToast(`Lead registered for ${companyName}!`, 'success', 'Lead Added');
       setIsNewLeadOpen(false);
       setCompanyName('');
       setContactPerson('');
@@ -87,7 +90,7 @@ export const CrmPage: React.FC = () => {
       fetchLeads();
     } catch (err: any) {
       console.error('Error creating lead:', err);
-      alert('Failed to create lead. Please ensure you are logged in to Frappe.');
+      showToast(err.userMessage || 'Failed to create lead. Please ensure you are logged in.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -122,11 +125,12 @@ export const CrmPage: React.FC = () => {
           },
         ],
       });
+      showToast('Follow-up activity logged successfully!', 'success', 'Follow-up Saved');
       setIsFollowUpOpen(false);
       fetchLeads();
     } catch (err: any) {
       console.error('Error logging follow-up:', err);
-      alert('Failed to log follow-up. Please ensure you are logged in to Frappe.');
+      showToast(err.userMessage || 'Failed to log follow-up.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -155,13 +159,13 @@ export const CrmPage: React.FC = () => {
             stage: 'Won',
             reminder_status: 'Completed',
           });
-          alert(`Lead converted to Distributor: ${newDistId}!`);
+          showToast(`Lead converted to Distributor: ${newDistId}!`, 'success', 'Distributor Converted');
           fetchLeads();
         }
       }
     } catch (err: any) {
       console.error('Conversion error:', err);
-      alert('Error during conversion. You may need to sign in with an Administrator session.');
+      showToast(err.userMessage || 'Error during conversion. Administrator session required.', 'error');
     }
   };
 

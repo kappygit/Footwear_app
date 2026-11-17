@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { UserProfileModal } from '../common/UserProfileModal';
 
 const navItems = [
   { to: '/', label: 'Executive Dashboard', icon: LayoutDashboard },
@@ -28,6 +29,7 @@ const navItems = [
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -35,7 +37,7 @@ export const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="w-64 bg-slate-900 text-slate-200 flex flex-col h-screen sticky top-0 shadow-xl select-none">
+    <aside className="w-64 bg-slate-900 text-slate-200 flex flex-col h-screen sticky top-0 shadow-xl select-none shrink-0">
       {/* Brand Header */}
       <div className="p-5 border-b border-slate-800 flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black shadow-md shadow-amber-500/20">
@@ -46,7 +48,7 @@ export const Sidebar: React.FC = () => {
             Karishma Footwear
           </h1>
           <p className="text-xs text-amber-400/90 font-medium tracking-wide">
-            Wholesale ERP v0.1
+            Wholesale ERP v1.0
           </p>
         </div>
       </div>
@@ -80,7 +82,10 @@ export const Sidebar: React.FC = () => {
       {/* User Footer */}
       <div className="p-4 border-t border-slate-800 bg-slate-950/40">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5 truncate">
+          <button
+            onClick={() => setIsProfileOpen(true)}
+            className="flex items-center gap-2.5 truncate hover:opacity-80 transition cursor-pointer text-left"
+          >
             <div className="w-8 h-8 rounded-full bg-slate-800 text-amber-400 flex items-center justify-center font-bold text-xs shrink-0 border border-slate-700">
               <ShieldCheck className="w-4 h-4" />
             </div>
@@ -92,16 +97,19 @@ export const Sidebar: React.FC = () => {
                 Frappe Session Active
               </p>
             </div>
-          </div>
+          </button>
+
           <button
             onClick={handleLogout}
             title="Sign out"
-            className="p-1.5 rounded-md text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
+            className="p-1.5 rounded-md text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>
         </div>
       </div>
+
+      {isProfileOpen && <UserProfileModal onClose={() => setIsProfileOpen(false)} />}
     </aside>
   );
 };

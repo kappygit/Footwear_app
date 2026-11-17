@@ -10,9 +10,11 @@ import {
   Send,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 
 export const InventoryPage: React.FC = () => {
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'stock' | 'dispatch'>('stock');
   const [stockList, setStockList] = useState<any[]>([]);
   const [godowns, setGodowns] = useState<any[]>([]);
@@ -147,16 +149,18 @@ export const InventoryPage: React.FC = () => {
     e.preventDefault();
     const qty = parseInt(transferQty, 10);
     if (qty <= 0) {
-      alert('Transfer quantity must be greater than zero');
+      showToast('Transfer quantity must be greater than zero', 'warning');
       return;
     }
     if (fromGodown === toGodown) {
-      alert('Source and destination godowns must be different');
+      showToast('Source and destination godowns must be different', 'warning');
       return;
     }
     if (qty > currentAvailableInSource) {
-      alert(
-        `Insufficient stock in ${fromGodown}. Available: ${currentAvailableInSource} pairs, requested: ${qty} pairs.`
+      showToast(
+        `Insufficient stock in ${fromGodown}. Available: ${currentAvailableInSource} pairs, requested: ${qty} pairs.`,
+        'error',
+        'Stock Unavailable'
       );
       return;
     }
@@ -179,12 +183,12 @@ export const InventoryPage: React.FC = () => {
         ],
       });
 
-      alert(`Successfully transferred ${qty} pairs from ${fromGodown} to ${toGodown}!`);
+      showToast(`Transferred ${qty} pairs from ${fromGodown} to ${toGodown}!`, 'success', 'Transfer Complete');
       setIsTransferOpen(false);
       fetchStock();
     } catch (err: any) {
       console.error('Transfer execution error:', err);
-      alert('Transfer failed. Please check permissions.');
+      showToast(err.userMessage || 'Transfer failed. Please check permissions.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -196,12 +200,14 @@ export const InventoryPage: React.FC = () => {
     const pairs = parseInt(dispPairs, 10);
     const rate = parseFloat(dispRate) || 0;
     if (pairs <= 0) {
-      alert('Dispatch pairs must be greater than zero');
+      showToast('Dispatch pairs must be greater than zero', 'warning');
       return;
     }
     if (pairs > currentAvailableInDispatchGodown) {
-      alert(
-        `Insufficient stock in ${dispGodown}. Available: ${currentAvailableInDispatchGodown} pairs, requested dispatch: ${pairs} pairs.`
+      showToast(
+        `Insufficient stock in ${dispGodown}. Available: ${currentAvailableInDispatchGodown} pairs, requested dispatch: ${pairs} pairs.`,
+        'error',
+        'Stock Unavailable'
       );
       return;
     }
@@ -238,12 +244,12 @@ export const InventoryPage: React.FC = () => {
         ],
       });
 
-      alert(`Outward Dispatch of ${pairs} pairs to ${dispDistributor} confirmed! Stock deducted from ${dispGodown}.`);
+      showToast(`Outward Dispatch of ${pairs} pairs to ${dispDistributor} confirmed!`, 'success', 'Dispatch Complete');
       setIsDispatchOpen(false);
       fetchStock();
     } catch (err: any) {
       console.error('Dispatch execution error:', err);
-      alert('Dispatch failed. Please check inputs and stock availability.');
+      showToast(err.userMessage || 'Dispatch failed. Check stock availability.', 'error');
     } finally {
       setSubmitting(false);
     }

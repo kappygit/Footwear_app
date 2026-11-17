@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Footprints, Search, QrCode, Tag, CheckCircle2, Plus, X, Sparkles, Printer } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import { BarcodeLabel } from '../../components/common/BarcodeLabel';
 
 export const CatalogPage: React.FC = () => {
+  const { showToast } = useToast();
   const [designs, setDesigns] = useState<any[]>([]);
   const [variants, setVariants] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -59,7 +61,7 @@ export const CatalogPage: React.FC = () => {
   const handleCreateDesign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedColors.length === 0 || selectedSizes.length === 0) {
-      alert('Please select at least one color and one size.');
+      showToast('Please select at least one color and one size.', 'warning');
       return;
     }
 
@@ -77,13 +79,13 @@ export const CatalogPage: React.FC = () => {
         sizes: selectedSizes.map((s) => ({ size: s })),
       });
 
-      alert(`Product Design "${designName}" created! Variants and barcodes auto-generated successfully.`);
+      showToast(`Product Design "${designName}" created! Variants & barcodes generated.`, 'success', 'Catalog Updated');
       setIsNewDesignOpen(false);
       setDesignName('');
       fetchCatalog();
     } catch (err: any) {
       console.error('Error creating design:', err);
-      alert('Failed to create design. Ensure you are signed in with permissions.');
+      showToast(err.userMessage || 'Failed to create design. Ensure you are signed in.', 'error');
     } finally {
       setSubmitting(false);
     }

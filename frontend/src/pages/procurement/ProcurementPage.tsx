@@ -8,8 +8,10 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 
 export const ProcurementPage: React.FC = () => {
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'grn' | 'po' | 'vendors' | 'returns'>('grn');
   const [grns, setGrns] = useState<any[]>([]);
   const [pos, setPos] = useState<any[]>([]);
@@ -154,7 +156,7 @@ export const ProcurementPage: React.FC = () => {
         gst_number: vendorGst,
         credit_days: parseInt(vendorCreditDays, 10) || 30,
       });
-      alert(`Vendor "${vendorName}" created successfully!`);
+      showToast(`Vendor "${vendorName}" created successfully!`, 'success', 'Vendor Registered');
       setIsNewVendorOpen(false);
       setVendorName('');
       setVendorContact('');
@@ -165,7 +167,7 @@ export const ProcurementPage: React.FC = () => {
       fetchProcurementData();
     } catch (err: any) {
       console.error('Vendor creation error:', err);
-      alert('Failed to create vendor. Please check inputs.');
+      showToast(err.userMessage || 'Failed to create vendor. Please check inputs.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -177,7 +179,7 @@ export const ProcurementPage: React.FC = () => {
     const orderedPairs = parseInt(poOrderedPairs, 10) || 0;
     const rate = parseFloat(poRate) || 0;
     if (orderedPairs <= 0) {
-      alert('Ordered pairs must be greater than zero');
+      showToast('Ordered pairs must be greater than zero', 'warning');
       return;
     }
 
@@ -207,12 +209,12 @@ export const ProcurementPage: React.FC = () => {
         ],
       });
 
-      alert(`Purchase Order created & submitted! Total: Rs ${amount.toLocaleString('en-IN')}`);
+      showToast(`Purchase Order issued! Total: Rs ${amount.toLocaleString('en-IN')}`, 'success', 'PO Issued');
       setIsNewPoOpen(false);
       fetchProcurementData();
     } catch (err: any) {
       console.error('PO creation error:', err);
-      alert('Failed to create Purchase Order.');
+      showToast(err.userMessage || 'Failed to create Purchase Order.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -227,7 +229,7 @@ export const ProcurementPage: React.FC = () => {
     const rate = parseFloat(grnRate) || 0;
 
     if (accPairs <= 0) {
-      alert('Accepted pairs must be greater than zero');
+      showToast('Accepted pairs must be greater than zero', 'warning');
       return;
     }
 
@@ -261,12 +263,12 @@ export const ProcurementPage: React.FC = () => {
         ],
       });
 
-      alert(`GRN Inward successfully processed! ${accPairs} pairs added to ${grnGodown}`);
+      showToast(`GRN Inward processed! ${accPairs} pairs added to ${grnGodown}`, 'success', 'Stock Inwarded');
       setIsNewGrnOpen(false);
       fetchProcurementData();
     } catch (err: any) {
       console.error('GRN creation error:', err);
-      alert('Failed to process GRN. Verify permissions.');
+      showToast(err.userMessage || 'Failed to process GRN. Verify permissions.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -278,7 +280,7 @@ export const ProcurementPage: React.FC = () => {
     const pairs = parseInt(retPairs, 10) || 0;
     const rate = parseFloat(retRate) || 0;
     if (pairs <= 0) {
-      alert('Return pairs must be greater than zero');
+      showToast('Return pairs must be greater than zero', 'warning');
       return;
     }
 
@@ -310,12 +312,12 @@ export const ProcurementPage: React.FC = () => {
         ],
       });
 
-      alert(`Vendor Return submitted! ${pairs} pairs deducted from ${retGodown}`);
+      showToast(`Vendor Return recorded! ${pairs} pairs deducted from ${retGodown}`, 'success', 'Goods Return Filed');
       setIsNewReturnOpen(false);
       fetchProcurementData();
     } catch (err: any) {
       console.error('Vendor return error:', err);
-      alert('Failed to submit return. Verify sufficient godown stock.');
+      showToast(err.userMessage || 'Failed to submit return. Verify sufficient godown stock.', 'error');
     } finally {
       setSubmitting(false);
     }

@@ -10,9 +10,11 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import { TaxInvoiceModal } from '../../components/common/TaxInvoiceModal';
 
 export const SalesPage: React.FC = () => {
+  const { showToast } = useToast();
   const [invoices, setInvoices] = useState<any[]>([]);
   const [quotations, setQuotations] = useState<any[]>([]);
   const [distributors, setDistributors] = useState<any[]>([]);
@@ -135,7 +137,7 @@ export const SalesPage: React.FC = () => {
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pairsNum <= 0) {
-      alert('Billed pairs must be greater than zero');
+      showToast('Billed pairs must be greater than zero', 'warning');
       return;
     }
 
@@ -183,12 +185,12 @@ export const SalesPage: React.FC = () => {
         ],
       });
 
-      alert(`Sales Invoice created and submitted successfully! Grand Total: Rs ${grandTotal.toFixed(2)}`);
+      showToast(`Sales Invoice submitted! Grand Total: Rs ${grandTotal.toFixed(2)}`, 'success', 'Invoice Generated');
       setIsNewInvoiceOpen(false);
       fetchSales();
     } catch (err: any) {
       console.error('Invoice creation error:', err);
-      alert('Failed to create sales invoice. Ensure you are signed in with sales permissions.');
+      showToast(err.userMessage || 'Failed to create sales invoice. Ensure you have sales permissions.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -197,7 +199,7 @@ export const SalesPage: React.FC = () => {
   const handleCreateQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (qtnTotalPairs <= 0) {
-      alert('Quoted pairs must be greater than zero');
+      showToast('Quoted pairs must be greater than zero', 'warning');
       return;
     }
 
@@ -241,12 +243,12 @@ export const SalesPage: React.FC = () => {
         ],
       });
 
-      alert(`Distributor Quotation created and submitted successfully! Grand Total: Rs ${qtnGrandTotal.toFixed(2)}`);
+      showToast(`Quotation created! Grand Total: Rs ${qtnGrandTotal.toFixed(2)}`, 'success', 'Quotation Saved');
       setIsNewQuotationOpen(false);
       fetchSales();
     } catch (err: any) {
       console.error('Quotation creation error:', err);
-      alert('Failed to create quotation. Please check your inputs.');
+      showToast(err.userMessage || 'Failed to create quotation. Please check inputs.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -306,11 +308,11 @@ export const SalesPage: React.FC = () => {
         status: 'Converted',
       });
 
-      alert(`Quotation ${fullQ.name} successfully converted to official Tax Invoice!`);
+      showToast(`Quotation ${fullQ.name} converted to official Tax Invoice!`, 'success', 'Invoice Converted');
       fetchSales();
     } catch (err: any) {
       console.error('Conversion error:', err);
-      alert('Failed to convert quotation. Please try again.');
+      showToast(err.userMessage || 'Failed to convert quotation.', 'error');
     } finally {
       setLoading(false);
     }

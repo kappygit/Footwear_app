@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
+import { ToastProvider } from './context/ToastContext';
 import { AppShell } from './components/layout/AppShell';
 import { LoginPage } from './pages/auth/LoginPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
@@ -23,7 +24,7 @@ const ProtectedLayout: React.FC = () => {
     );
   }
 
-  // If not authenticated, still allow demo or redirect to login
+  // If not authenticated, redirect to login
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -33,26 +34,28 @@ const ProtectedLayout: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
+    <ToastProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
 
-          <Route path="/" element={<ProtectedLayout />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="catalog" element={<CatalogPage />} />
-            <Route path="inventory" element={<InventoryPage />} />
-            <Route path="procurement" element={<ProcurementPage />} />
-            <Route path="sales" element={<SalesPage />} />
-            <Route path="finance" element={<FinancePage />} />
-            <Route path="crm" element={<CrmPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-          </Route>
+            <Route path="/" element={<ProtectedLayout />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="catalog" element={<CatalogPage />} />
+              <Route path="inventory" element={<InventoryPage />} />
+              <Route path="procurement" element={<ProcurementPage />} />
+              <Route path="sales" element={<SalesPage />} />
+              <Route path="finance" element={<FinancePage />} />
+              <Route path="crm" element={<CrmPage />} />
+              <Route path="reports" element={<ReportsPage />} />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
   );
 };
 
