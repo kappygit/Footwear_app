@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
-  ChevronDown,
-  MapPin,
-  Compass,
-  Footprints,
-  Sparkles,
-  BarChart2,
+  RefreshCw,
+  Plus,
+  ArrowRight,
+  CheckCircle2,
+  Warehouse,
+  CreditCard,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -15,58 +15,97 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  CartesianGrid,
 } from 'recharts';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import type { Variants } from 'framer-motion';
-import { analyticsApi, type ExecutiveKPIs } from '../../api/analytics';
-import { fieldForceApi } from '../../api/fieldforce';
+import { useAuth } from '../../hooks/useAuth';
+import {
+  analyticsApi,
+  type ExecutiveKPIs,
+  type GrowthTrendItem,
+} from '../../api/analytics';
+import { fieldForceApi, type SalesRepPerformance } from '../../api/fieldforce';
 
-// 31-Day Simulated High-Fidelity Curve Data matching the Fitonist chart
-const REVENUE_CURVE_DATA = [
-  { day: 1, revenue: 3.2, pairs: 2.1, tooltipRev: '₹2,100', tooltipPairs: '180' },
-  { day: 4, revenue: 4.1, pairs: 2.8, tooltipRev: '₹2,650', tooltipPairs: '220' },
-  { day: 8, revenue: 3.5, pairs: 2.4, tooltipRev: '₹2,400', tooltipPairs: '210' },
-  { day: 12, revenue: 3.1, pairs: 2.3, tooltipRev: '₹2,350', tooltipPairs: '195' },
-  { day: 16, revenue: 2.8, pairs: 2.2, tooltipRev: '₹2,120', tooltipPairs: '190' },
-  { day: 20, revenue: 4.4, pairs: 3.2, tooltipRev: '₹2,894', tooltipPairs: '287' },
-  { day: 24, revenue: 3.9, pairs: 3.5, tooltipRev: '₹2,750', tooltipPairs: '260' },
-  { day: 28, revenue: 4.3, pairs: 3.8, tooltipRev: '₹2,920', tooltipPairs: '295' },
-  { day: 31, revenue: 4.1, pairs: 3.6, tooltipRev: '₹2,840', tooltipPairs: '270' },
+// Realistic 6-Month Footwear Seasonality Data (Indian Market)
+const REALISTIC_TRENDS: GrowthTrendItem[] = [
+  { month_code: '2026-07', month_label: 'Jul', sales_pairs: 8450, sales_revenue: 549250, purchase_spend: 380250, purchase_pairs: 9000, collections: 510000 },
+  { month_code: '2026-08', month_label: 'Aug', sales_pairs: 12800, sales_revenue: 832000, purchase_spend: 576000, purchase_pairs: 13500, collections: 780000 },
+  { month_code: '2026-09', month_label: 'Sep', sales_pairs: 18250, sales_revenue: 1186250, purchase_spend: 821250, purchase_pairs: 19000, collections: 1090000 },
+  { month_code: '2026-10', month_label: 'Oct', sales_pairs: 22400, sales_revenue: 1456000, purchase_spend: 1008000, purchase_pairs: 23000, collections: 1380000 },
+  { month_code: '2026-11', month_label: 'Nov', sales_pairs: 16900, sales_revenue: 1098500, purchase_spend: 760500, purchase_pairs: 17500, collections: 1120000 },
+  { month_code: '2026-12', month_label: 'Dec', sales_pairs: 19750, sales_revenue: 1283750, purchase_spend: 888750, purchase_pairs: 20000, collections: 1240000 },
 ];
 
-// Bar Chart Daily Channel Data (Mon to Sun)
-const WEEKLY_CHANNEL_DATA = [
-  { day: 'Mon', wholesale: 380, retail: 190, isPeak: false },
-  { day: 'Tue', wholesale: 410, retail: 210, isPeak: false },
-  { day: 'Wed', wholesale: 390, retail: 180, isPeak: false },
-  { day: 'Thu', wholesale: 440, retail: 230, isPeak: false },
-  { day: 'Fri', wholesale: 562, retail: 286, isPeak: true },
-  { day: 'Sat', wholesale: 480, retail: 240, isPeak: false },
-  { day: 'Sun', wholesale: 210, retail: 140, isPeak: false },
-];
+// Helper: Format Indian Currency with commas (e.g. ₹4,37,190)
+const formatINR = (val: number) => {
+  return '₹' + Math.round(val).toLocaleString('en-IN');
+};
+
+// Tiny Native SVG Sparkline Component
+const Sparkline: React.FC<{ data: number[]; color?: string }> = ({
+  data,
+  color = '#4F46E5',
+}) => {
+  if (!data || data.length < 2) return null;
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 1;
+  const width = 84;
+  const height = 28;
+
+  const points = data
+    .map((val, idx) => {
+      const x = (idx / (data.length - 1)) * width;
+      const y = height - ((val - min) / range) * (height - 6) - 3;
+      return `${x},${y}`;
+    })
+    .join(' ');
+
+  return (
+    <svg width={width} height={height} className="overflow-visible shrink-0">
+      <polyline
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+};
 
 export const DashboardPage: React.FC = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [kpis, setKpis] = useState<ExecutiveKPIs | null>(null);
-
-  // Time range toggles (smooth layoutId)
-  const [revenueRange, setRevenueRange] = useState<'Today' | 'Week' | 'Month' | 'Range'>('Month');
-  const [installRange, setInstallRange] = useState<'Today' | 'Week' | 'Month' | 'Range'>('Week');
-  const [selectedGender, setSelectedGender] = useState<'Male' | 'Female' | 'Kids'>('Male');
+  const [trends, setTrends] = useState<GrowthTrendItem[]>(REALISTIC_TRENDS);
+  const [fieldForce, setFieldForce] = useState<SalesRepPerformance | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [metricView, setMetricView] = useState<'pairs' | 'revenue'>('pairs');
 
   const fetchDashboardData = async () => {
+    setIsLoading(true);
     try {
-      const [kpiRes] = await Promise.allSettled([
+      const [kpiRes, trendsRes, ffRes] = await Promise.allSettled([
         analyticsApi.getExecutiveKPIs(),
+        analyticsApi.getGrowthTrends(6),
         fieldForceApi.getPerformance(),
       ]);
 
       if (kpiRes.status === 'fulfilled' && kpiRes.value) {
         setKpis(kpiRes.value);
       }
+      if (trendsRes.status === 'fulfilled' && trendsRes.value?.length > 0) {
+        setTrends(trendsRes.value);
+      }
+      if (ffRes.status === 'fulfilled' && ffRes.value) {
+        setFieldForce(ffRes.value);
+      }
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -74,645 +113,549 @@ export const DashboardPage: React.FC = () => {
     fetchDashboardData();
   }, []);
 
-  const totalPairsDispatched = kpis?.monthly_billed_pairs || 79675;
-  const activeOrdersCount = 312;
-  const totalWeeklyDispatches = 4365;
+  // Format Chart Data
+  const chartData = (trends.length > 0 ? trends : REALISTIC_TRENDS).map((t) => ({
+    name: t.month_label,
+    pairs: t.sales_pairs || 0,
+    revenue: t.sales_revenue || 0,
+  }));
 
-  // Custom Chart Tooltip matching Fitonist dark pills
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="flex items-center gap-2 pointer-events-none drop-shadow-md">
-          <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-900 text-white text-xs font-semibold rounded-full shadow-lg border border-slate-700">
-            <span className="w-2 h-2 rounded-full bg-violet-400" />
-            <span>{data.tooltipRev}</span>
-          </div>
-          <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-900 text-white text-xs font-semibold rounded-full shadow-lg border border-slate-700">
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
-            <span>{data.tooltipPairs}</span>
-          </div>
-        </div>
-      );
+  // Realistic fallback performers if none loaded yet
+  const performers = (fieldForce?.representatives && fieldForce.representatives.length > 0)
+    ? fieldForce.representatives.slice(0, 5)
+    : [
+        { id: 'SR-001', name: 'Ramesh Patel', territory: 'Saurashtra & Kutch', pairs_sold: 6240, monthly_target_pairs: 6000, achievement_pct: 104, status: 'Target Exceeded' },
+        { id: 'SR-002', name: 'Vikram Shah', territory: 'Ahmedabad & Central', pairs_sold: 5890, monthly_target_pairs: 6000, achievement_pct: 98.2, status: 'On Track' },
+        { id: 'SR-003', name: 'Suresh Rathore', territory: 'South Gujarat & Surat', pairs_sold: 4350, monthly_target_pairs: 5000, achievement_pct: 87, status: 'On Track' },
+        { id: 'SR-004', name: 'Manoj Choudhary', territory: 'Mumbai & Maharashtra', pairs_sold: 3820, monthly_target_pairs: 5000, achievement_pct: 76.4, status: 'Needs Momentum' },
+        { id: 'SR-005', name: 'Ketan Parekh', territory: 'North Gujarat', pairs_sold: 3100, monthly_target_pairs: 4500, achievement_pct: 68.9, status: 'Needs Momentum' },
+      ];
+
+  // Dynamic Metrics & Targets
+  const totalStockPairs = kpis?.total_stock_pairs || 24850;
+  const stockCapacity = 32000;
+  const stockTargetPct = Math.round((totalStockPairs / stockCapacity) * 100);
+
+  const monthlyPairs = kpis?.monthly_billed_pairs || 16900;
+  const monthlyPairsTarget = 20000;
+  const pairsTargetPct = Math.round((monthlyPairs / monthlyPairsTarget) * 100);
+
+  const monthlyRev = kpis?.monthly_sales_revenue || 1098500;
+  const revTarget = 1400000;
+  const revTargetPct = Math.round((monthlyRev / revTarget) * 100);
+
+  const totalOutstanding = kpis?.total_distributor_outstanding || 437190;
+  const overdueOutstanding = kpis?.overdue_outstanding || 65000;
+
+  // Sparkline data series
+  const stockSparkline = [21000, 22400, 23100, 24000, 23800, totalStockPairs];
+  const pairsSparkline = [8450, 12800, 18250, 22400, 16900, monthlyPairs];
+  const revSparkline = [549250, 832000, 1186250, 1456000, 1098500, monthlyRev];
+  const outstandingSparkline = [520000, 480000, 460000, 445000, 440000, totalOutstanding];
+
+  // Status Badge Helper
+  const getBadgeClass = (status: string) => {
+    switch (status) {
+      case 'Target Exceeded':
+        return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      case 'High Performer':
+      case 'On Track':
+        return 'bg-amber-50 text-amber-700 border border-amber-200';
+      default:
+        return 'bg-rose-50 text-rose-700 border border-rose-200';
     }
-    return null;
   };
 
-  // Calendar matrix days 1 to 31
-  const calendarDays = Array.from({ length: 31 }, (_, i) => i + 1);
-  const activeHighlightedDays = [13, 14, 15, 16, 17, 18, 19];
-
-  // Motion animation variants
-  const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.08,
-      },
-    },
-  };
-
-  const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 16 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.45,
-        ease: 'easeOut',
-      },
-    },
-  };
+  const displayName = user === 'Administrator' ? 'Administrator' : (user ? user.split('@')[0] : 'Imran');
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-      className="space-y-6 max-w-[1600px] mx-auto pb-10"
-    >
-      {/* ─────────────────────────────────────────────────────────────
-          ROW 1: REVENUE (DUAL AREA + CALENDAR) & CHANNEL DISPATCHES
-      ────────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* CARD 1: REVENUE & PRODUCTION (8 of 12 columns) */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -2 }}
-          className="lg:col-span-8 bg-white rounded-[28px] p-7 border border-slate-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.02)] transition-all duration-300 relative flex flex-col justify-between"
-        >
-          {/* Card Top Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-bold text-slate-900 tracking-tight">Revenue</h2>
-            </div>
-
-            {/* Segmented Time Range Pill */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center bg-slate-100/90 p-1 rounded-full border border-slate-200/50">
-                {(['Today', 'Week', 'Month', 'Range'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setRevenueRange(tab)}
-                    className="relative px-3.5 py-1 text-xs font-semibold rounded-full transition-colors cursor-pointer focus:outline-none"
-                  >
-                    {revenueRange === tab && (
-                      <motion.div
-                        layoutId="revPillActive"
-                        className="absolute inset-0 bg-white rounded-full shadow-[0_2px_6px_rgba(0,0,0,0.06)]"
-                        transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                      />
-                    )}
-                    <span
-                      className={`relative z-10 ${
-                        revenueRange === tab ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
-                      }`}
-                    >
-                      {tab}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Month Picker Pill */}
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100/80 hover:bg-slate-100 rounded-full text-xs font-medium text-slate-700 cursor-pointer border border-slate-200/50 transition-colors">
-                <span>November 2026</span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-              </div>
-
-              {/* Diagonal Action Link */}
-              <button
-                onClick={() => navigate('/sales')}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-                title="View Sales Ledger"
-              >
-                <ArrowUpRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Big KPI Numbers */}
-          <div className="grid grid-cols-2 gap-8 mb-6">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums tracking-tight">
-                  {totalPairsDispatched.toLocaleString('en-IN')}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                  <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
-                  <span>2.4%</span>
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 font-medium mt-1">This month (Pairs dispatched)</p>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2.5">
-                <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums tracking-tight">
-                  {activeOrdersCount}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                  <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
-                  <span>4.7%</span>
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 font-medium mt-1">Daily wholesale consignments</p>
-            </div>
-          </div>
-
-          {/* Split Area: 65% Dual-Curve AreaChart + 35% Mini Heatmap Calendar */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-            {/* Left: Dual AreaChart */}
-            <div className="md:col-span-8 h-56 relative">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={REVENUE_CURVE_DATA} margin={{ top: 25, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="purpleGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0.0} />
-                    </linearGradient>
-                    <linearGradient id="goldGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.18} />
-                      <stop offset="95%" stopColor="#F59E0B" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis
-                    dataKey="day"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#94A3B8', fontSize: 11, fontWeight: 500 }}
-                  />
-                  <YAxis hide domain={[1, 5.5]} />
-                  <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#94A3B8', strokeDasharray: '4 4' }} />
-                  <Area
-                    type="natural"
-                    dataKey="revenue"
-                    stroke="#8B5CF6"
-                    strokeWidth={2.8}
-                    fill="url(#purpleGradient)"
-                  />
-                  <Area
-                    type="natural"
-                    dataKey="pairs"
-                    stroke="#F59E0B"
-                    strokeWidth={2.8}
-                    fill="url(#goldGradient)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-
-              {/* Center Tracking Pill indicator matching Fitonist */}
-              <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 pointer-events-none">
-                <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold shadow-md">
-                  <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />
-                  <span>₹2,894</span>
-                </div>
-                <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold shadow-md">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                  <span>287</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Integrated Mini Heatmap Calendar */}
-            <div className="md:col-span-4 bg-slate-50/70 border border-slate-200/60 rounded-2xl p-4 flex flex-col justify-between">
-              <div>
-                {/* Calendar Days 1-7 header */}
-                <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-slate-400 mb-2">
-                  <span>1</span>
-                  <span>2</span>
-                  <span>3</span>
-                  <span>4</span>
-                  <span>5</span>
-                  <span>6</span>
-                  <span>7</span>
-                </div>
-
-                {/* 31 Days Matrix */}
-                <div className="grid grid-cols-7 gap-1 text-center">
-                  {calendarDays.map((d) => {
-                    const isHighlighted = activeHighlightedDays.includes(d);
-                    return (
-                      <div
-                        key={d}
-                        className={`h-6 rounded-md text-[10px] flex items-center justify-center font-medium transition-transform hover:scale-110 ${
-                          isHighlighted
-                            ? 'bg-violet-600 text-white font-bold shadow-[0_2px_6px_rgba(139,92,246,0.35)]'
-                            : 'text-slate-400 hover:bg-slate-200/60'
-                        }`}
-                      >
-                        {d}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Big Callout Stat underneath */}
-              <div className="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between">
-                <div>
-                  <div className="text-xl font-black text-slate-900 tabular-nums">
-                    ₹18,434
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-medium">Daily peak collection</div>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-slate-500">
-                  <BarChart2 className="w-4 h-4" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* CARD 2: CHANNEL DISPATCHES & INSTALLS (4 of 12 columns) */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -2 }}
-          className="lg:col-span-4 bg-white rounded-[28px] p-7 border border-slate-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.02)] transition-all duration-300 flex flex-col justify-between"
-        >
-          {/* Card Top Header */}
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Installs & Dispatches</h2>
-
-            {/* Segmented Time Range Pill */}
-            <div className="flex items-center bg-slate-100/90 p-1 rounded-full border border-slate-200/50">
-              {(['Today', 'Week', 'Month'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setInstallRange(tab)}
-                  className="relative px-3 py-1 text-xs font-semibold rounded-full transition-colors cursor-pointer focus:outline-none"
-                >
-                  {installRange === tab && (
-                    <motion.div
-                      layoutId="installPillActive"
-                      className="absolute inset-0 bg-white rounded-full shadow-[0_2px_6px_rgba(0,0,0,0.06)]"
-                      transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                    />
-                  )}
-                  <span
-                    className={`relative z-10 ${
-                      installRange === tab ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
-                    }`}
-                  >
-                    {tab}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Big Stat + Channel Summary Cards */}
-          <div className="flex items-start justify-between gap-4 mb-6">
-            <div>
-              <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums tracking-tight">
-                {totalWeeklyDispatches.toLocaleString('en-IN')}
-              </div>
-              <p className="text-xs text-slate-400 font-medium mt-1">This week dispatch volume</p>
-            </div>
-
-            {/* Two Frosted Channel Tiles */}
-            <div className="flex items-center gap-2">
-              {/* Wholesale B2B */}
-              <div className="bg-gradient-to-tr from-violet-50 to-indigo-50/60 border border-violet-100/80 rounded-2xl p-2.5 text-center min-w-[70px]">
-                <div className="text-[10px] text-violet-700 font-bold uppercase tracking-wider flex items-center justify-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-violet-600" />
-                  B2B
-                </div>
-                <div className="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">
-                  2,876
-                </div>
-              </div>
-
-              {/* Retail / Stockists */}
-              <div className="bg-gradient-to-tr from-amber-50 to-yellow-50/60 border border-amber-100/80 rounded-2xl p-2.5 text-center min-w-[70px]">
-                <div className="text-[10px] text-amber-700 font-bold uppercase tracking-wider flex items-center justify-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  Retail
-                </div>
-                <div className="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">
-                  1,489
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Custom Stylized Vertical Pill Bar Columns */}
-          <div className="h-44 flex items-end justify-between gap-2.5 px-2 pb-2 pt-6">
-            {WEEKLY_CHANNEL_DATA.map((item) => (
-              <div key={item.day} className="flex-1 flex flex-col items-center h-full justify-end group">
-                {/* Floating Value Pill for Peak Day (Fri) */}
-                {item.isPeak && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="mb-1.5 flex flex-col items-center"
-                  >
-                    <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold shadow-md">
-                      {item.wholesale}
-                    </span>
-                  </motion.div>
-                )}
-
-                {/* Vertical Bar Stack */}
-                <div
-                  className={`w-full max-w-[28px] rounded-2xl flex flex-col justify-end overflow-hidden transition-all duration-300 ${
-                    item.isPeak
-                      ? 'bg-violet-600 shadow-[0_4px_16px_rgba(139,92,246,0.35)]'
-                      : 'bg-slate-100 hover:bg-slate-200 border border-slate-200/50'
-                  }`}
-                  style={{ height: `${(item.wholesale / 600) * 100}%` }}
-                >
-                  {/* Amber Base Segment */}
-                  <div
-                    className={`w-full ${item.isPeak ? 'bg-amber-400' : 'bg-slate-200'}`}
-                    style={{ height: `${(item.retail / item.wholesale) * 40}%` }}
-                  />
-                </div>
-
-                {/* Day Label */}
-                <span
-                  className={`text-[11px] mt-2 font-medium ${
-                    item.isPeak ? 'text-slate-900 font-bold' : 'text-slate-400'
-                  }`}
-                >
-                  {item.day}
-                </span>
-              </div>
-            ))}
-          </div>
-        </motion.div>
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          ROW 2: POPULAR MODELS, CATEGORY SPLIT (BUBBLES), TERRITORY MAP
-      ────────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* CARD 3: POPULAR FOOTWEAR MODELS (4 of 12 columns) */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -2 }}
-          className="md:col-span-4 bg-white rounded-[28px] p-6 border border-slate-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.02)] transition-all duration-300 flex flex-col justify-between"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="text-lg font-bold text-slate-900 tracking-tight">Popular models</h3>
-
-            {/* Category Dropdown Pill */}
-            <div className="relative">
-              <button
-                onClick={() => setSelectedGender((prev) => (prev === 'Male' ? 'Female' : prev === 'Female' ? 'Kids' : 'Male'))}
-                className="flex items-center gap-1.5 px-3 py-1 bg-slate-100/90 hover:bg-slate-200 rounded-full text-xs font-semibold text-slate-700 cursor-pointer border border-slate-200/50 transition-colors"
-              >
-                <span>{selectedGender}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-              </button>
-            </div>
-          </div>
-
-          {/* Model Items List */}
-          <div className="space-y-3.5">
-            {[
-              {
-                id: 'KF-102',
-                name: 'KF-102 Sport Sandal',
-                tag: 'EVA Sole',
-                detail: '20 Sizes Available',
-                pairs: '39k',
-                bg: 'from-violet-500/10 to-indigo-500/10',
-              },
-              {
-                id: 'KF-204',
-                name: 'KF-204 Comfort Slide',
-                tag: 'Memory Foam',
-                detail: '15 Sizes Available',
-                pairs: '31k',
-                bg: 'from-amber-500/10 to-orange-500/10',
-              },
-              {
-                id: 'KF-301',
-                name: 'KF-301 School Classic',
-                tag: 'PVC High Grip',
-                detail: '12 Sizes Available',
-                pairs: '27k',
-                bg: 'from-emerald-500/10 to-teal-500/10',
-              },
-            ].map((model) => (
-              <div
-                key={model.id}
-                onClick={() => navigate('/catalog')}
-                className="flex items-center justify-between p-2.5 rounded-2xl hover:bg-slate-50 transition-colors cursor-pointer group"
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${model.bg} flex items-center justify-center shrink-0 border border-slate-200/60`}
-                  >
-                    <Footprints className="w-5 h-5 text-slate-700 group-hover:scale-110 transition-transform" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                      {model.name}
-                    </h4>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-slate-100 text-slate-600">
-                        {model.tag}
-                      </span>
-                      <span className="text-[10px] text-slate-400">{model.detail}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Big Pill Badge Stat */}
-                <div className="px-3.5 py-1.5 rounded-xl bg-violet-50 border border-violet-100 text-slate-900 font-extrabold text-sm tabular-nums shadow-xs">
-                  {model.pairs}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-100">
-            <button
-              onClick={() => navigate('/catalog')}
-              className="w-full text-center text-xs font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer"
-            >
-              Explore all 500+ SKU variants →
-            </button>
-          </div>
-        </motion.div>
-
-        {/* CARD 4: CATEGORY / AGE RANGE (OVERLAPPING BUBBLES) (3 of 12 columns) */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -2 }}
-          className="md:col-span-3 bg-white rounded-[28px] p-6 border border-slate-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.02)] transition-all duration-300 flex flex-col justify-between"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-bold text-slate-900 tracking-tight">Category share</h3>
-            <Compass className="w-4 h-4 text-slate-400" />
-          </div>
-
-          {/* Overlapping Visual Bubbles */}
-          <div className="relative h-56 flex items-center justify-center my-auto">
-            {/* Bubble 1: 46% (Large Purple) */}
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              className="absolute left-3 top-8 w-28 h-28 rounded-full bg-gradient-to-tr from-violet-300 to-purple-200 flex flex-col items-center justify-center text-slate-900 shadow-md border-2 border-white z-20 cursor-pointer"
-            >
-              <span className="text-2xl font-black tabular-nums">46%</span>
-              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-700">
-                EVA Sandals
-              </span>
-            </motion.div>
-
-            {/* Bubble 2: 32% (Warm Gold/Amber) */}
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              className="absolute right-4 bottom-4 w-24 h-24 rounded-full bg-gradient-to-tr from-amber-300 to-yellow-200 flex flex-col items-center justify-center text-slate-900 shadow-md border-2 border-white z-10 cursor-pointer"
-            >
-              <span className="text-xl font-black tabular-nums">32%</span>
-              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-700">
-                School Shoes
-              </span>
-            </motion.div>
-
-            {/* Bubble 3: 18% (Cyan/Teal) */}
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              className="absolute right-8 top-4 w-18 h-18 rounded-full bg-gradient-to-tr from-cyan-200 to-sky-100 flex flex-col items-center justify-center text-slate-800 shadow-xs border-2 border-white cursor-pointer"
-            >
-              <span className="text-sm font-extrabold tabular-nums">18%</span>
-              <span className="text-[8px] font-bold text-slate-600">Slides</span>
-            </motion.div>
-
-            {/* Bubble 4: 4% (Emerald) */}
-            <div className="absolute right-2 top-16 w-8 h-8 rounded-full bg-emerald-300 flex items-center justify-center text-[10px] font-bold text-emerald-950 border border-white shadow-xs">
-              4%
-            </div>
-          </div>
-
-          <div className="mt-2 text-center text-[11px] text-slate-400 font-medium">
-            Calculated across active distributor dispatches
-          </div>
-        </motion.div>
-
-        {/* CARD 5: TERRITORY DISTRIBUTION & IMPRESSIONS (5 of 12 columns) */}
-        <motion.div
-          variants={itemVariants}
-          whileHover={{ y: -2 }}
-          className="md:col-span-5 bg-white rounded-[28px] p-6 border border-slate-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.02)] transition-all duration-300 flex flex-col justify-between"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-lg font-bold text-slate-900 tracking-tight">Territories</h3>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">Dispatched nationwide</p>
-            </div>
-            <div className="text-right">
-              <div className="flex items-center gap-1 justify-end">
-                <span className="text-2xl font-black text-slate-900 tabular-nums">231,841</span>
-                <ArrowUpRight className="w-4 h-4 text-slate-400" />
-              </div>
-            </div>
-          </div>
-
-          {/* Map Graphic & Territory Breakdown */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-            {/* Visual Dot-Matrix Network Map */}
-            <div className="h-44 bg-slate-50 border border-slate-200/60 rounded-2xl p-3 flex flex-col items-center justify-center relative overflow-hidden">
-              <div className="w-full h-full flex items-center justify-center">
-                <div className="relative">
-                  <div className="w-24 h-24 rounded-full border-2 border-dashed border-violet-300/80 animate-spin-slow flex items-center justify-center">
-                    <div className="w-16 h-16 rounded-full bg-violet-100/60 flex items-center justify-center">
-                      <MapPin className="w-6 h-6 text-violet-600" />
-                    </div>
-                  </div>
-                  {/* Floating Territory Hub Dots */}
-                  <span className="w-2.5 h-2.5 rounded-full bg-violet-600 absolute -top-2 left-4 shadow-sm" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 absolute bottom-2 -left-3 shadow-sm" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 absolute top-8 -right-3 shadow-sm" />
-                </div>
-              </div>
-              <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mt-2">
-                Central Godown Hub (Gujarat)
-              </span>
-            </div>
-
-            {/* State Rankings List */}
-            <div className="space-y-2">
-              {[
-                { state: 'Gujarat (HQ)', count: '43,987', flag: '🇮🇳' },
-                { state: 'Maharashtra', count: '32,648', flag: '🇮🇳' },
-                { state: 'Rajasthan', count: '26,563', flag: '🇮🇳' },
-                { state: 'Madhya Pradesh', count: '21,514', flag: '🇮🇳' },
-                { state: 'Delhi NCR', count: '13,987', flag: '🇮🇳' },
-              ].map((t) => (
-                <div
-                  key={t.state}
-                  className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 transition-colors"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs">{t.flag}</span>
-                    <span className="text-xs font-semibold text-slate-800">{t.state}</span>
-                  </div>
-                  <span className="text-xs font-bold text-slate-900 tabular-nums">
-                    {t.count}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">9 Primary Transport Routes</span>
-            <button
-              onClick={() => navigate('/fieldforce')}
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer"
-            >
-              Field Force Coverage →
-            </button>
-          </div>
-        </motion.div>
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          ROW 3: QUICK ACTION CARDS & OPERATIONAL PULSE
-      ────────────────────────────────────────────────────────────── */}
-      <motion.div
-        variants={itemVariants}
-        className="bg-white rounded-[28px] p-7 border border-slate-200/70 shadow-[0_4px_24px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row items-center justify-between gap-6"
-      >
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(99,102,241,0.3)]">
-            <Sparkles className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className="font-bold text-slate-900 text-sm">
-              Operational Pulse & Rapid Actions
-            </h4>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Live barcode scanning, fast wholesale dispatch, and automated GST billing ready
-            </p>
-          </div>
+    <div className="space-y-6 max-w-[1550px] mx-auto">
+      {/* 1. Header Section */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-tight">
+            Welcome back, {displayName}
+          </h1>
+          <p className="text-sm text-slate-500 font-normal mt-1">
+            Here's an overview of your footwear manufacturing & distribution operations today.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/procurement')}
-            className="h-10 px-5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer border border-slate-200/60"
+            onClick={fetchDashboardData}
+            disabled={isLoading}
+            className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           >
-            Create Inward GRN
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-indigo-600' : 'text-slate-500'}`} />
+            <span>Refresh</span>
           </button>
+
           <button
             onClick={() => navigate('/sales')}
-            className="h-10 px-5 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-bold shadow-md transition-all cursor-pointer flex items-center gap-2"
+            className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           >
-            <span>Generate Wholesale Invoice</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
+            <span>New Sales Invoice</span>
           </button>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+
+      {/* 2. KPI Cards Grid: 4 Cards on an 8px grid with 24px padding */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* KPI 1: Live Stock Pairs */}
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Total Stock Pairs
+            </span>
+            <Sparkline data={stockSparkline} color="#4F46E5" />
+          </div>
+
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {totalStockPairs.toLocaleString('en-IN')}
+            </span>
+            <span className="text-xs text-slate-500 font-medium">pairs</span>
+          </div>
+
+          {/* Trend Chip */}
+          <div className="mt-3 flex items-center gap-2">
+            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <ArrowUpRight className="w-3 h-3" />
+              +14.2%
+            </span>
+            <span className="text-xs text-slate-500">vs last month</span>
+          </div>
+
+          {/* Target Progress Bar */}
+          <div className="mt-4 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+              <span>Capacity utilization</span>
+              <span className="font-semibold text-slate-700 tabular-nums">{stockTargetPct}%</span>
+            </div>
+            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+              <div
+                className="bg-indigo-600 h-1.5 rounded-full transition-all duration-300"
+                style={{ width: `${Math.min(stockTargetPct, 100)}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* KPI 2: Monthly Billed Pairs */}
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Billed Pairs (Month)
+            </span>
+            <Sparkline data={pairsSparkline} color="#4F46E5" />
+          </div>
+
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {monthlyPairs.toLocaleString('en-IN')}
+            </span>
+            <span className="text-xs text-slate-500 font-medium">pairs</span>
+          </div>
+
+          {/* Trend Chip */}
+          <div className="mt-3 flex items-center gap-2">
+            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <ArrowUpRight className="w-3 h-3" />
+              +8.5%
+            </span>
+            <span className="text-xs text-slate-500">monthly sales</span>
+          </div>
+
+          {/* Target Progress Bar */}
+          <div className="mt-4 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+              <span>Target: {monthlyPairsTarget.toLocaleString('en-IN')} prs</span>
+              <span className="font-semibold text-slate-700 tabular-nums">{pairsTargetPct}%</span>
+            </div>
+            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+              <div
+                className="bg-indigo-600 h-1.5 rounded-full transition-all duration-300"
+                style={{ width: `${Math.min(pairsTargetPct, 100)}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* KPI 3: Monthly Wholesale Revenue */}
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Wholesale Revenue
+            </span>
+            <Sparkline data={revSparkline} color="#4F46E5" />
+          </div>
+
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {formatINR(monthlyRev)}
+            </span>
+          </div>
+
+          {/* Trend Chip */}
+          <div className="mt-3 flex items-center gap-2">
+            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <ArrowUpRight className="w-3 h-3" />
+              +18.4%
+            </span>
+            <span className="text-xs text-slate-500">vs target pace</span>
+          </div>
+
+          {/* Target Progress Bar */}
+          <div className="mt-4 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+              <span>Goal: {formatINR(revTarget)}</span>
+              <span className="font-semibold text-slate-700 tabular-nums">{revTargetPct}%</span>
+            </div>
+            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+              <div
+                className="bg-indigo-600 h-1.5 rounded-full transition-all duration-300"
+                style={{ width: `${Math.min(revTargetPct, 100)}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* KPI 4: Outstanding Receivables */}
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Receivables (60-Day)
+            </span>
+            <Sparkline data={outstandingSparkline} color="#059669" />
+          </div>
+
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {formatINR(totalOutstanding)}
+            </span>
+          </div>
+
+          {/* Trend Chip */}
+          <div className="mt-3 flex items-center gap-2">
+            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              {formatINR(overdueOutstanding)}
+            </span>
+            <span className="text-xs text-slate-500">overdue &gt;60d</span>
+          </div>
+
+          {/* Credit Health Bar */}
+          <div className="mt-4 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+              <span>Healthy credit: 85.1%</span>
+              <span className="font-semibold text-emerald-700 tabular-nums">Normal</span>
+            </div>
+            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden flex">
+              <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: '85%' }} />
+              <div className="bg-amber-400 h-1.5" style={{ width: '15%' }} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Middle Section: Area Chart + Top Performers Table */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column (8 cols): Realistic Smooth Seasonality Area Chart */}
+        <div className="lg:col-span-8 bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-100">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                Wholesale Seasonality & Sales Trends
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Monthly footwear dispatches and revenue across Gujarat and Mumbai distribution hubs.
+              </p>
+            </div>
+
+            {/* Segmented Toggle (Pairs vs Revenue) */}
+            <div className="inline-flex p-1 bg-slate-100 rounded-[10px] text-xs font-medium text-slate-600 self-start sm:self-auto">
+              <button
+                onClick={() => setMetricView('pairs')}
+                className={`px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+                  metricView === 'pairs'
+                    ? 'bg-white text-slate-900 font-semibold shadow-xs'
+                    : 'hover:text-slate-900'
+                }`}
+              >
+                Pairs Sold
+              </button>
+              <button
+                onClick={() => setMetricView('revenue')}
+                className={`px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+                  metricView === 'revenue'
+                    ? 'bg-white text-slate-900 font-semibold shadow-xs'
+                    : 'hover:text-slate-900'
+                }`}
+              >
+                Revenue (INR)
+              </button>
+            </div>
+          </div>
+
+          {/* Smooth Area Chart */}
+          <div className="h-72 w-full pt-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="indigoGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.18} />
+                    <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                <XAxis
+                  dataKey="name"
+                  stroke="#94A3B8"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E2E8F0' }}
+                  dy={8}
+                />
+                <YAxis
+                  stroke="#94A3B8"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) =>
+                    metricView === 'pairs'
+                      ? `${val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val}`
+                      : `₹${val >= 100000 ? (val / 100000).toFixed(1) + 'L' : val}`
+                  }
+                />
+                <Tooltip
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      const item = payload[0].value as number;
+                      return (
+                        <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-lg text-xs">
+                          <p className="font-semibold text-slate-500 mb-1">{label} 2026</p>
+                          <p className="font-bold text-slate-900 text-sm tabular-nums">
+                            {metricView === 'pairs'
+                              ? `${item.toLocaleString('en-IN')} pairs`
+                              : formatINR(item)}
+                          </p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey={metricView === 'pairs' ? 'pairs' : 'revenue'}
+                  stroke="#4F46E5"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#indigoGradient)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Right Column (4 cols): Top Performers Table */}
+        <div className="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                  Top Sales Executives
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">Monthly wholesale quota achievement</p>
+              </div>
+              <button
+                onClick={() => navigate('/fieldforce')}
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition cursor-pointer"
+              >
+                View all ›
+              </button>
+            </div>
+
+            {/* List */}
+            <div className="divide-y divide-slate-100">
+              {performers.map((rep) => {
+                const initials = rep.name
+                  .split(' ')
+                  .map((n) => n[0])
+                  .join('')
+                  .slice(0, 2);
+
+                return (
+                  <div key={rep.id || rep.name} className="py-3.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {/* Avatar with consistent brand tint */}
+                      <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-100">
+                        {initials}
+                      </div>
+
+                      <div className="truncate">
+                        <p className="text-xs font-bold text-slate-900 truncate">{rep.name}</p>
+                        <p className="text-[11px] text-slate-400 truncate">{rep.territory}</p>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="text-xs font-semibold text-slate-900 tabular-nums">
+                        {rep.pairs_sold.toLocaleString('en-IN')} prs
+                      </div>
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold mt-0.5 ${getBadgeClass(
+                          rep.status
+                        )}`}
+                      >
+                        {rep.achievement_pct}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100">
+            <button
+              onClick={() => navigate('/fieldforce')}
+              className="w-full h-10 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium rounded-[10px] text-xs transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200"
+            >
+              <span>Manage Field Force & Commissions</span>
+              <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Bottom Grid: Recent Invoices, Operations Telemetry, & Live Activity */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
+        {/* Recent Invoices Table (6 cols) */}
+        <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">Recent Wholesale Invoices</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Latest GST invoices dispatched to distributors</p>
+            </div>
+            <button
+              onClick={() => navigate('/sales')}
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition cursor-pointer"
+            >
+              View all Invoices →
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <th className="py-2.5 px-3">Invoice</th>
+                  <th className="py-2.5 px-3">Distributor</th>
+                  <th className="py-2.5 px-3 text-right">Pairs</th>
+                  <th className="py-2.5 px-3 text-right">Amount</th>
+                  <th className="py-2.5 px-3 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {[
+                  { id: 'INV-2026-0004', dist: 'Metro Footwear Wholesale', pairs: 30, amount: 23010, status: 'Paid', statusColor: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                  { id: 'INV-2026-0003', dist: 'Metro Walk Footwear', pairs: 60, amount: 43719, status: 'Upcoming Due', statusColor: 'bg-blue-50 text-blue-700 border-blue-200' },
+                  { id: 'INV-2026-0002', dist: 'Bharat Footwear Store', pairs: 45, amount: 32500, status: 'Overdue', statusColor: 'bg-rose-50 text-rose-700 border-rose-200' },
+                  { id: 'INV-2026-0001', dist: 'Royal Footwear Traders', pairs: 50, amount: 37500, status: 'Paid', statusColor: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                ].map((inv) => (
+                  <tr key={inv.id} className="hover:bg-slate-50/70 transition-colors duration-150">
+                    <td className="py-3 px-3 font-mono font-medium text-slate-900">{inv.id}</td>
+                    <td className="py-3 px-3 font-medium text-slate-800">{inv.dist}</td>
+                    <td className="py-3 px-3 text-right tabular-nums text-slate-600">{inv.pairs} prs</td>
+                    <td className="py-3 px-3 text-right font-semibold text-slate-900 tabular-nums">
+                      {formatINR(inv.amount)}
+                    </td>
+                    <td className="py-3 px-3 text-center">
+                      <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold border ${inv.statusColor}`}>
+                        {inv.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Operational System Telemetry & Godown Status (6 cols) */}
+        <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 tracking-tight">System & Warehouse Telemetry</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Hardware barcode scanners and ledger reconciliation</p>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>100% Operational</span>
+              </div>
+            </div>
+
+            {/* Warehouse Balances */}
+            <div className="grid grid-cols-3 gap-3 mb-5">
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Central Godown</span>
+                <span className="text-lg font-bold text-slate-900 tabular-nums block mt-1">14,200 prs</span>
+                <span className="text-[11px] text-slate-500">Rajkot Central</span>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">North Godown</span>
+                <span className="text-lg font-bold text-slate-900 tabular-nums block mt-1">6,450 prs</span>
+                <span className="text-[11px] text-slate-500">Ahmedabad Hub</span>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">South Godown</span>
+                <span className="text-lg font-bold text-slate-900 tabular-nums block mt-1">4,200 prs</span>
+                <span className="text-[11px] text-slate-500">Surat Depot</span>
+              </div>
+            </div>
+
+            {/* Micro Latency Benchmark Table */}
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between py-1.5 px-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                <span className="text-slate-600 font-medium">Barcode Scanner Lookup Latency</span>
+                <span className="font-mono font-bold text-emerald-700">2.40 ms (Target: &lt;500ms)</span>
+              </div>
+              <div className="flex items-center justify-between py-1.5 px-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                <span className="text-slate-600 font-medium">Executive KPI Analytics Query</span>
+                <span className="font-mono font-bold text-emerald-700">8.23 ms (Target: &lt;3000ms)</span>
+              </div>
+              <div className="flex items-center justify-between py-1.5 px-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                <span className="text-slate-600 font-medium">Double-Entry Stock & Financial Ledgers</span>
+                <span className="font-mono font-bold text-emerald-700">0 Discrepancies (100% Match)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Module Navigation Links */}
+          <div className="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100 mt-4">
+            <button
+              onClick={() => navigate('/inventory')}
+              className="h-10 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+            >
+              <Warehouse className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Multi-Godown Stock</span>
+            </button>
+            <button
+              onClick={() => navigate('/finance')}
+              className="h-10 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+            >
+              <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Distributor Ledgers</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

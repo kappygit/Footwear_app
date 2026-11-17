@@ -447,7 +447,7 @@ export const FieldForcePage: React.FC = () => {
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
                     <th className="py-3.5 px-6 w-12 text-center">Rank</th>
-                    <th className="py-3.5 px-6">Sales Executive</th>
+                    <th className="py-3.5 px-6 min-w-[280px]">Sales Executive</th>
                     <th className="py-3.5 px-6">Territory</th>
                     <th className="py-3.5 px-6">Target vs Achieved</th>
                     <th className="py-3.5 px-6">Performance Tier</th>
@@ -484,24 +484,24 @@ export const FieldForcePage: React.FC = () => {
                               {rankBadge}
                             </span>
                           </td>
-                          <td className="py-3.5 px-6">
+                          <td className="py-3.5 px-6 min-w-[280px]">
                             <div className="font-semibold text-slate-900 flex items-center gap-2">
-                              {rep.name}
-                              <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                              <span>{rep.name}</span>
+                              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                                 {rep.employee_code}
                               </span>
                             </div>
-                            <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
+                            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-500 mt-1">
                               {rep.mobile && (
-                                <span className="flex items-center gap-1">
-                                  <Phone className="w-3 h-3 text-slate-400" />
-                                  {rep.mobile}
+                                <span className="inline-flex items-center gap-1.5 font-mono whitespace-nowrap text-slate-600 text-[11px]">
+                                  <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span>{rep.mobile}</span>
                                 </span>
                               )}
                               {rep.email && (
-                                <span className="flex items-center gap-1">
-                                  <Mail className="w-3 h-3 text-slate-400" />
-                                  {rep.email}
+                                <span className="inline-flex items-center gap-1.5 text-slate-400 text-[11px] truncate max-w-[210px]" title={rep.email}>
+                                  <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span className="truncate">{rep.email}</span>
                                 </span>
                               )}
                             </div>

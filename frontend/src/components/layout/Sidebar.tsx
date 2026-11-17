@@ -12,10 +12,8 @@ import {
   Briefcase,
   LogOut,
   Layers,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../hooks/useAuth';
 import { UserProfileModal } from '../common/UserProfileModal';
 
@@ -60,7 +58,6 @@ export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -68,54 +65,38 @@ export const Sidebar: React.FC = () => {
   };
 
   return (
-    <motion.aside
-      animate={{ width: isCollapsed ? 76 : 256 }}
-      transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-      className="bg-white/80 backdrop-blur-xl border-r border-slate-200/80 flex flex-col h-screen sticky top-0 select-none shrink-0 z-30 shadow-[0_2px_12px_rgba(0,0,0,0.02)]"
-    >
+    <aside className="w-64 bg-white border-r border-slate-200/90 flex flex-col h-screen sticky top-0 select-none shrink-0 z-30">
       {/* Brand Header */}
-      <div className="h-20 px-5 border-b border-slate-200/60 flex items-center justify-between">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-[0_2px_8px_rgba(99,102,241,0.25)] shrink-0">
-            <Layers className="w-5 h-5" />
+      <div className="h-16 px-5 border-b border-slate-200/80 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-[10px] bg-indigo-600 flex items-center justify-center text-white font-bold shadow-xs">
+            <Layers className="w-4 h-4" />
           </div>
-          <AnimatePresence>
-            {!isCollapsed && (
-              <motion.div
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 'auto' }}
-                exit={{ opacity: 0, width: 0 }}
-                className="whitespace-nowrap"
-              >
-                <h1 className="font-bold text-slate-900 text-sm tracking-tight leading-tight">
-                  Karishma ERP
-                </h1>
-                <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">
-                  ENTERPRISE SUITE
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <div>
+            <h1 className="font-bold text-slate-900 text-sm tracking-tight leading-tight">
+              Karishma Footwear
+            </h1>
+            <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">
+              ERP ENTERPRISE
+            </p>
+          </div>
         </div>
 
         <button
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className="w-7 h-7 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
-          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer"
+          title="Toggle view"
         >
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          <PanelLeftClose className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {/* Navigation Groups */}
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         {navGroups.map((group) => (
           <div key={group.group} className="space-y-1">
-            {!isCollapsed && (
-              <div className="px-3 pb-1 text-[10px] uppercase tracking-wider font-bold text-slate-400">
-                {group.group}
-              </div>
-            )}
+            <div className="px-3 pb-1 text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+              {group.group}
+            </div>
             {group.items.map((item) => {
               const Icon = item.icon;
               return (
@@ -123,32 +104,26 @@ export const Sidebar: React.FC = () => {
                   key={item.to}
                   to={item.to}
                   end={item.to === '/'}
-                  title={isCollapsed ? item.label : undefined}
                   className={({ isActive }) =>
-                    `flex items-center ${
-                      isCollapsed ? 'justify-center px-2' : 'justify-between px-3'
-                    } py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group relative ${
+                    `flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 ${
                       isActive
-                        ? 'bg-violet-50 text-violet-700 shadow-[0_1px_4px_rgba(139,92,246,0.1)]'
+                        ? 'bg-indigo-50/80 text-indigo-700 font-semibold shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <div className="flex items-center gap-3 truncate">
-                        <Icon
-                          className={`w-4 h-4 shrink-0 transition-colors ${
-                            isActive ? 'text-violet-600' : 'text-slate-400 group-hover:text-slate-600'
-                          }`}
-                        />
-                        {!isCollapsed && <span className="truncate">{item.label}</span>}
+                      <div className="flex items-center gap-2.5 truncate">
+                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+                        <span className="truncate">{item.label}</span>
                       </div>
-                      {!isCollapsed && item.badge && (
+
+                      {item.badge && (
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-medium font-mono ${
                             isActive
-                              ? 'bg-violet-200/60 text-violet-800'
+                              ? 'bg-indigo-100/80 text-indigo-800'
                               : 'bg-slate-100 text-slate-500'
                           }`}
                         >
@@ -164,44 +139,37 @@ export const Sidebar: React.FC = () => {
         ))}
       </nav>
 
-      {/* Footer Profile & Logout */}
-      <div className="p-3 border-t border-slate-200/60">
-        <div
-          className={`flex items-center ${
-            isCollapsed ? 'justify-center' : 'justify-between'
-          } p-2 rounded-2xl hover:bg-slate-100/70 transition-colors`}
-        >
-          <div
+      {/* Bottom User Area */}
+      <div className="p-3 border-t border-slate-200/80">
+        <div className="flex items-center justify-between p-2 rounded-[10px] hover:bg-slate-50 transition-colors duration-150">
+          <button
             onClick={() => setIsProfileOpen(true)}
-            className="flex items-center gap-2.5 truncate cursor-pointer"
+            className="flex items-center gap-2.5 truncate cursor-pointer text-left flex-1 min-w-0"
           >
-            <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-semibold text-xs shrink-0 border border-slate-200">
               {user ? user[0].toUpperCase() : 'A'}
             </div>
-            {!isCollapsed && (
-              <div className="truncate text-left">
-                <div className="text-xs font-bold text-slate-900 truncate">
-                  {user || 'Administrator'}
-                </div>
-                <div className="text-[10px] text-slate-400 truncate">Frappe Superuser</div>
-              </div>
-            )}
-          </div>
+            <div className="truncate">
+              <p className="text-xs font-semibold text-slate-900 truncate">
+                {user || 'Administrator'}
+              </p>
+              <p className="text-[10px] text-slate-400 truncate font-mono">
+                Site: mahi.local
+              </p>
+            </div>
+          </button>
 
-          {!isCollapsed && (
-            <button
-              onClick={handleLogout}
-              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            onClick={handleLogout}
+            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors duration-150 cursor-pointer ml-1"
+            title="Sign Out"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
       {isProfileOpen && <UserProfileModal onClose={() => setIsProfileOpen(false)} />}
-    </motion.aside>
+    </aside>
   );
 };
-export default Sidebar;
