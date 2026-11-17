@@ -3,3 +3,6 @@ backend/apps/frappe/
 *.pyc
 __pycache__/
 node_modules/
+backups/
+frontend/dist/
+*.log

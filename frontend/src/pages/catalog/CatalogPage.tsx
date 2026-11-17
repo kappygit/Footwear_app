@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Footprints, Search, QrCode, Tag, CheckCircle2, Plus, X, Sparkles } from 'lucide-react';
+import { Footprints, Search, QrCode, Tag, CheckCircle2, Plus, X, Sparkles, Printer } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { BarcodeLabel } from '../../components/common/BarcodeLabel';
 
 export const CatalogPage: React.FC = () => {
   const [designs, setDesigns] = useState<any[]>([]);
@@ -10,6 +11,9 @@ export const CatalogPage: React.FC = () => {
   const [sizes, setSizes] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Print Barcode Label Modal
+  const [printingVariant, setPrintingVariant] = useState<any | null>(null);
 
   // New Design Modal
   const [isNewDesignOpen, setIsNewDesignOpen] = useState(false);
@@ -228,10 +232,15 @@ export const CatalogPage: React.FC = () => {
                       Size {v.size}
                     </td>
                     <td className="py-3 px-4 font-mono text-[11px] text-slate-800">
-                      <span className="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 flex items-center gap-1.5 w-fit">
+                      <button
+                        onClick={() => setPrintingVariant(v)}
+                        title="Click to Print Barcode Sticker Label"
+                        className="bg-slate-100 hover:bg-amber-100 hover:border-amber-300 px-2 py-0.5 rounded border border-slate-200 flex items-center gap-1.5 w-fit cursor-pointer transition"
+                      >
                         <QrCode className="w-3 h-3 text-slate-500" />
-                        {v.barcode}
-                      </span>
+                        <span>{v.barcode}</span>
+                        <Printer className="w-3 h-3 text-slate-400 ml-1" />
+                      </button>
                     </td>
                     <td className="py-3 px-4 text-right text-slate-600">
                       Rs {Number(v.purchase_price || 0).toFixed(2)}
@@ -420,6 +429,13 @@ export const CatalogPage: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+      {/* MODAL: PRINT BARCODE LABEL */}
+      {printingVariant && (
+        <BarcodeLabel
+          variant={printingVariant}
+          onClose={() => setPrintingVariant(null)}
+        />
       )}
     </div>
   );

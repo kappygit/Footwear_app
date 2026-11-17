@@ -243,20 +243,18 @@ export const SalesPage: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full font-semibold text-[11px] ${
-                        inv.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                      }`}>
+                      <span className={`inline-flex px-2 py-0.5 rounded-full font-semibold text-[11px] ${inv.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                        }`}>
                         {inv.status}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full font-medium text-[11px] ${
-                        inv.reminder_status === 'Overdue'
+                      <span className={`inline-flex px-2 py-0.5 rounded-full font-medium text-[11px] ${inv.reminder_status === 'Overdue'
                           ? 'bg-rose-100 text-rose-800 font-bold'
                           : inv.reminder_status === 'Upcoming Due (55 Days)'
-                          ? 'bg-amber-100 text-amber-800 font-semibold'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}>
+                            ? 'bg-amber-100 text-amber-800 font-semibold'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}>
                         {inv.reminder_status || 'Normal'}
                       </span>
                     </td>
@@ -340,9 +338,8 @@ export const SalesPage: React.FC = () => {
                       Rs {Number(q.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full font-semibold text-[11px] ${
-                        q.status === 'Converted' ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'
-                      }`}>
+                      <span className={`inline-flex px-2 py-0.5 rounded-full font-semibold text-[11px] ${q.status === 'Converted' ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'
+                        }`}>
                         {q.status}
                       </span>
                     </td>

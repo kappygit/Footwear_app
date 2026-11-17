@@ -8,6 +8,7 @@ import {
   Package,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 
 export const InventoryPage: React.FC = () => {
   const [stockList, setStockList] = useState<any[]>([]);
@@ -49,6 +50,21 @@ export const InventoryPage: React.FC = () => {
   useEffect(() => {
     fetchStock();
   }, []);
+
+  // Hardware Scanner Integration (USB / Bluetooth)
+  useBarcodeScanner({
+    onScan: async (code) => {
+      setBarcodeInput(code);
+      try {
+        const res = await apiClient.get('/api/method/mahi.stock_engine.resolve_barcode', {
+          params: { barcode: code },
+        });
+        setBarcodeResult(res.data.message);
+      } catch (err) {
+        console.error('Scan resolution error:', err);
+      }
+    },
+  });
 
   const handleBarcodeLookup = async (e: React.FormEvent) => {
     e.preventDefault();
