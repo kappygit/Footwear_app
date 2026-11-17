@@ -98,3 +98,23 @@
 - **Double-entry reconciliation**: 100% match between Stock Ledger and Godown balances, 100% match between Financial Ledger and Distributor balances
 - **Production deployment suite**: Systemd service units (`scripts/systemd/`), Nginx reverse proxy template (`scripts/nginx/`), and Crontab nightly backup automation (`scripts/setup_cron.sh`)
 - **Documentation**: Comprehensive `USER_GUIDE.md` and `DEPLOYMENT.md`
+
+---
+
+## Milestone 2: Sales Representative & Field Force Tracking (v1.1.0) — [STATUS: 100% COMPLETE & VERIFIED]
+
+### Phase 12: Sales Representative & Commission Architecture
+**Goal:** Track sales executives, assign territories, calculate wholesale commission per pair sold, and track monthly sales targets.
+**Status:** [COMPLETED & VERIFIED]
+- `Sales Representative` DocType with territory, target pairs, commission rate, and active telemetry
+- `Sales Visit Log` DocType with on-ground touchpoints, client type, booked pairs, and collections
+- Real-time performance calculation engine (`sales_rep_engine.py`) with ranking, status tiering, and territory distribution
+
+### Phase 13: Field Force Telemetry & Executive Leaderboard
+**Goal:** Deliver modern React web interface for sales team tracking, daily visit logging, and route analytics.
+**Status:** [COMPLETED & VERIFIED]
+- Interactive Leaderboard tab with rankings (🥇, 🥈, 🥉), target progress bars, and commission earned
+- Daily Field Visit Logs tab with filtering by representative, meeting outcome, and date
+- Territory & Route Breakdown tab visualizing market contribution across Gujarat & Maharashtra
+- Modals for 1-click "Add Sales Executive" and "Log Daily Field Visit" with Toast notifications
+
