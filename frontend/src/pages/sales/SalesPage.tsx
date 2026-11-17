@@ -48,7 +48,7 @@ export const SalesPage: React.FC = () => {
   const fetchSales = async () => {
     setLoading(true);
     try {
-      const [invRes, qtnRes, distRes, varRes, setRes] = await Promise.all([
+      const [invRes, qtnRes, distRes, varRes, setRes] = await Promise.allSettled([
         apiClient.get(
           '/api/resource/Sales Invoice?fields=["name","distributor","distributor_name","invoice_date","due_date","credit_days","tax_type","is_gst_invoice","cgst_amount","sgst_amount","igst_amount","net_total","total_pairs","grand_total","paid_amount","outstanding_amount","status","reminder_status","whatsapp_message_preview","quotation_reference"]&limit_page_length=50&order_by=creation desc'
         ),
@@ -65,22 +65,22 @@ export const SalesPage: React.FC = () => {
           '/api/resource/Set Type?fields=["name","pairs_per_set"]&limit_page_length=10'
         ),
       ]);
-      setInvoices(invRes.data.data || []);
-      setQuotations(qtnRes.data.data || []);
-      setDistributors(distRes.data.data || []);
-      setVariants(varRes.data.data || []);
-      setSetTypes(setRes.data.data || []);
 
-      if (distRes.data.data?.length > 0) {
-        setSelectedDistributor(distRes.data.data[0].name);
-        setQtnDistributor(distRes.data.data[0].name);
+      if (invRes.status === 'fulfilled') setInvoices(invRes.value.data.data || []);
+      if (qtnRes.status === 'fulfilled') setQuotations(qtnRes.value.data.data || []);
+      if (distRes.status === 'fulfilled' && distRes.value.data.data?.length > 0) {
+        setDistributors(distRes.value.data.data);
+        setSelectedDistributor((prev) => prev || distRes.value.data.data[0].name);
+        setQtnDistributor((prev) => prev || distRes.value.data.data[0].name);
       }
-      if (varRes.data.data?.length > 0) {
-        setSelectedVariant(varRes.data.data[0].name);
-        setQtnVariant(varRes.data.data[0].name);
-        setRatePerPair(String(varRes.data.data[0].selling_price || 650));
-        setQtnRate(String(varRes.data.data[0].selling_price || 650));
+      if (varRes.status === 'fulfilled' && varRes.value.data.data?.length > 0) {
+        setVariants(varRes.value.data.data);
+        setSelectedVariant((prev) => prev || varRes.value.data.data[0].name);
+        setQtnVariant((prev) => prev || varRes.value.data.data[0].name);
+        setRatePerPair(String(varRes.value.data.data[0].selling_price || 650));
+        setQtnRate(String(varRes.value.data.data[0].selling_price || 650));
       }
+      if (setRes.status === 'fulfilled') setSetTypes(setRes.value.data.data || []);
     } catch (err) {
       console.error('Failed to load sales data:', err);
     } finally {

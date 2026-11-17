@@ -10,6 +10,12 @@ import {
 import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 
+const DEFAULT_GODOWNS = [
+  { name: 'Main Godown (Central)', godown_name: 'Main Godown (Central)' },
+  { name: 'Godown 2 (North)', godown_name: 'Godown 2 (North)' },
+  { name: 'Godown 3 (South)', godown_name: 'Godown 3 (South)' },
+];
+
 export const ProcurementPage: React.FC = () => {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'grn' | 'po' | 'vendors' | 'returns'>('grn');
@@ -17,7 +23,7 @@ export const ProcurementPage: React.FC = () => {
   const [pos, setPos] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
   const [returns, setReturns] = useState<any[]>([]);
-  const [godowns, setGodowns] = useState<any[]>([]);
+  const [godowns, setGodowns] = useState<any[]>(DEFAULT_GODOWNS);
   const [variants, setVariants] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -67,7 +73,7 @@ export const ProcurementPage: React.FC = () => {
   const fetchProcurementData = async () => {
     setLoading(true);
     try {
-      const [grnRes, poRes, venRes, retRes, godRes, varRes] = await Promise.all([
+      const [grnRes, poRes, venRes, retRes, godRes, varRes] = await Promise.allSettled([
         apiClient.get(
           '/api/resource/Goods Receipt Note?fields=["name","vendor","vendor_name","purchase_order","godown","posting_date","total_received_pairs","total_accepted_pairs","total_rejected_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
         ),
@@ -86,28 +92,27 @@ export const ProcurementPage: React.FC = () => {
         ),
       ]);
 
-      setGrns(grnRes.data.data || []);
-      setPos(poRes.data.data || []);
-      setVendors(venRes.data.data || []);
-      setReturns(retRes.data.data || []);
-      setGodowns(godRes.data.data || []);
-      setVariants(varRes.data.data || []);
-
-      if (venRes.data.data?.length > 0) {
-        setPoVendor(venRes.data.data[0].name);
-        setGrnVendor(venRes.data.data[0].name);
-        setRetVendor(venRes.data.data[0].name);
+      if (grnRes.status === 'fulfilled') setGrns(grnRes.value.data.data || []);
+      if (poRes.status === 'fulfilled') setPos(poRes.value.data.data || []);
+      if (venRes.status === 'fulfilled' && venRes.value.data.data?.length > 0) {
+        setVendors(venRes.value.data.data);
+        setPoVendor((prev) => prev || venRes.value.data.data[0].name);
+        setGrnVendor((prev) => prev || venRes.value.data.data[0].name);
+        setRetVendor((prev) => prev || venRes.value.data.data[0].name);
       }
-      if (godRes.data.data?.length > 0) {
-        setPoGodown(godRes.data.data[0].name);
-        setGrnGodown(godRes.data.data[0].name);
-        setRetGodown(godRes.data.data[0].name);
+      if (retRes.status === 'fulfilled') setReturns(retRes.value.data.data || []);
+      if (godRes.status === 'fulfilled' && godRes.value.data.data?.length > 0) {
+        setGodowns(godRes.value.data.data);
+        setPoGodown((prev) => prev || godRes.value.data.data[0].name);
+        setGrnGodown((prev) => prev || godRes.value.data.data[0].name);
+        setRetGodown((prev) => prev || godRes.value.data.data[0].name);
       }
-      if (varRes.data.data?.length > 0) {
-        setPoVariant(varRes.data.data[0].name);
-        setGrnVariant(varRes.data.data[0].name);
-        setRetVariant(varRes.data.data[0].name);
-        const rate = String(varRes.data.data[0].purchase_price || 350);
+      if (varRes.status === 'fulfilled' && varRes.value.data.data?.length > 0) {
+        setVariants(varRes.value.data.data);
+        setPoVariant((prev) => prev || varRes.value.data.data[0].name);
+        setGrnVariant((prev) => prev || varRes.value.data.data[0].name);
+        setRetVariant((prev) => prev || varRes.value.data.data[0].name);
+        const rate = String(varRes.value.data.data[0].purchase_price || 350);
         setPoRate(rate);
         setGrnRate(rate);
         setRetRate(rate);
@@ -712,13 +717,17 @@ export const ProcurementPage: React.FC = () => {
                   <select
                     value={grnVendor}
                     onChange={(e) => setGrnVendor(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium"
+                    className="w-full h-9 px-3 py-1.5 text-xs text-slate-900 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium shadow-xs cursor-pointer"
                   >
-                    {vendors.map((v) => (
-                      <option key={v.name} value={v.name}>
-                        {v.vendor_name} ({v.city || 'Gujarat'})
-                      </option>
-                    ))}
+                    {vendors.length === 0 ? (
+                      <option value="">No vendors found (register in Vendors tab)</option>
+                    ) : (
+                      vendors.map((v) => (
+                        <option key={v.name} value={v.name}>
+                          {v.vendor_name || v.name} ({v.city || 'Gujarat'})
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
                 <div>
@@ -728,11 +737,11 @@ export const ProcurementPage: React.FC = () => {
                   <select
                     value={grnGodown}
                     onChange={(e) => setGrnGodown(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium"
+                    className="w-full h-9 px-3 py-1.5 text-xs text-slate-900 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium shadow-xs cursor-pointer"
                   >
                     {godowns.map((g) => (
                       <option key={g.name} value={g.name}>
-                        {g.godown_name}
+                        {g.godown_name || g.name}
                       </option>
                     ))}
                   </select>
@@ -746,7 +755,7 @@ export const ProcurementPage: React.FC = () => {
                 <select
                   value={grnPoRef}
                   onChange={(e) => setGrnPoRef(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium"
+                  className="w-full h-9 px-3 py-1.5 text-xs text-slate-900 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium shadow-xs cursor-pointer"
                 >
                   <option value="">Direct Inward (Without PO)</option>
                   {pos.map((p) => (
@@ -764,13 +773,17 @@ export const ProcurementPage: React.FC = () => {
                 <select
                   value={grnVariant}
                   onChange={(e) => handleGrnVariantChange(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white"
+                  className="w-full h-9 px-3 py-1.5 text-xs text-slate-900 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium shadow-xs cursor-pointer"
                 >
-                  {variants.map((v) => (
-                    <option key={v.name} value={v.name}>
-                      {v.item_code} — {v.variant_name} (Cost: Rs {v.purchase_price})
-                    </option>
-                  ))}
+                  {variants.length === 0 ? (
+                    <option value="">No variants found</option>
+                  ) : (
+                    variants.map((v) => (
+                      <option key={v.name} value={v.name}>
+                        {v.item_code} — {v.variant_name} (Cost: Rs {v.purchase_price})
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 

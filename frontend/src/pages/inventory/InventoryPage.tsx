@@ -13,11 +13,17 @@ import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 
+const DEFAULT_GODOWNS = [
+  { name: 'Main Godown (Central)', godown_name: 'Main Godown (Central)' },
+  { name: 'Godown 2 (North)', godown_name: 'Godown 2 (North)' },
+  { name: 'Godown 3 (South)', godown_name: 'Godown 3 (South)' },
+];
+
 export const InventoryPage: React.FC = () => {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'stock' | 'dispatch'>('stock');
   const [stockList, setStockList] = useState<any[]>([]);
-  const [godowns, setGodowns] = useState<any[]>([]);
+  const [godowns, setGodowns] = useState<any[]>(DEFAULT_GODOWNS);
   const [variants, setVariants] = useState<any[]>([]);
   const [distributors, setDistributors] = useState<any[]>([]);
   const [dispatches, setDispatches] = useState<any[]>([]);
@@ -49,7 +55,7 @@ export const InventoryPage: React.FC = () => {
   const fetchStock = async () => {
     setLoading(true);
     try {
-      const [stockRes, godownsRes, variantsRes, distRes, dispRes] = await Promise.all([
+      const [stockRes, godownsRes, variantsRes, distRes, dispRes] = await Promise.allSettled([
         apiClient.get(
           '/api/resource/Godown Stock?fields=["name","godown","product_variant","item_code","current_qty","minimum_stock_level","last_updated"]&limit_page_length=100'
         ),
@@ -62,21 +68,23 @@ export const InventoryPage: React.FC = () => {
           '/api/resource/Distributor Dispatch?fields=["name","distributor","distributor_name","dispatch_date","godown","transporter_name","vehicle_no","lr_no","total_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
         ),
       ]);
-      setStockList(stockRes.data.data || []);
-      setGodowns(godownsRes.data.data || []);
-      setVariants(variantsRes.data.data || []);
-      setDistributors(distRes.data.data || []);
-      setDispatches(dispRes.data.data || []);
 
-      if (variantsRes.data.data?.length > 0) {
-        setSelectedVariant(variantsRes.data.data[0].name);
-        setDispVariant(variantsRes.data.data[0].name);
-        setDispRate(String(variantsRes.data.data[0].selling_price || 650));
+      if (stockRes.status === 'fulfilled') setStockList(stockRes.value.data.data || []);
+      if (godownsRes.status === 'fulfilled' && godownsRes.value.data.data?.length > 0) {
+        setGodowns(godownsRes.value.data.data);
       }
-      if (distRes.data.data?.length > 0) {
-        setDispDistributor(distRes.data.data[0].name);
-        setDispCity(distRes.data.data[0].city || 'Ahmedabad');
+      if (variantsRes.status === 'fulfilled' && variantsRes.value.data.data?.length > 0) {
+        setVariants(variantsRes.value.data.data);
+        setSelectedVariant((prev) => prev || variantsRes.value.data.data[0].name);
+        setDispVariant((prev) => prev || variantsRes.value.data.data[0].name);
+        setDispRate(String(variantsRes.value.data.data[0].selling_price || 650));
       }
+      if (distRes.status === 'fulfilled' && distRes.value.data.data?.length > 0) {
+        setDistributors(distRes.value.data.data);
+        setDispDistributor((prev) => prev || distRes.value.data.data[0].name);
+        setDispCity(distRes.value.data.data[0].city || 'Ahmedabad');
+      }
+      if (dispRes.status === 'fulfilled') setDispatches(dispRes.value.data.data || []);
     } catch (err) {
       console.error('Failed to load godown stock:', err);
     } finally {
