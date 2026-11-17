@@ -1,27 +1,24 @@
 # STATE: Karishma Footwear ERP
 
 ## Current Phase
-Phase 2: Inventory & Stock Workflows (COMPLETED) → Next: Phase 3: Sales & Invoicing
+Phase 3: Sales & Invoicing (COMPLETED) → Next: Phase 4: CRM & Business Analytics
 
 ## Phase Status
 | Phase | Status | Started | Completed |
 |-------|--------|---------|-----------|
 | 1. Project Foundation & Master DocTypes | COMPLETED | 2026-11-17 | 2026-11-17 |
 | 2. Inventory & Stock Workflows (PO, GRN, Stock Ledger, Transfers, Returns, Barcodes, Dispatch) | COMPLETED | 2026-11-17 | 2026-11-17 |
-| 3. Sales & Invoicing (Quotations, Sales Invoices, Payments, Due Dates, Reminders) | PENDING | — | — |
+| 3. Sales & Invoicing (Quotations, Sales Invoices, Payments, Due Dates, Reminders) | COMPLETED | 2026-11-17 | 2026-11-17 |
 | 4. CRM & Business Analytics (Leads, Pipelines, Follow-ups, Dashboards, Reports) | PENDING | — | — |
 
-## Confirmed Architecture & Phase 2 Capabilities
-- **Stock Transaction Engine (`mahi.stock_engine`)**:
-  - `make_stock_entry`: Double-entry atomic stock mutations with negative inventory protection.
-  - `get_available_stock`: High-speed stock lookups per variant and godown.
-  - `resolve_barcode`: Sub-10ms barcode scan resolution across warehouses.
-  - `get_live_stock_summary`: Live stock reports with valuation.
-- **Purchase Order (PO)**: PO creation, sets-to-pairs calculation, receipt progress tracking, and 1-click mapped GRN generation.
-- **Goods Receipt Note (GRN)**: Inward stock acceptance, rejection handling, automated Stock Ledger Entries, barcode scanning support.
-- **Stock Ledger Entry (SLE)**: Immutable audit trail recording every variant movement, godown, actual qty change, running balance, and document link.
-- **Godown Stock**: Real-time warehouse balance cache.
-- **Inter-Godown Transfer**: Safe multi-warehouse transfers with source stock validation and simultaneous SLE updates.
-- **Vendor Return**: Inward defect/mismatch return workflow with automated stock write-off.
-- **Distributor Dispatch**: Outward distribution with vehicle/logistics tracking, instant barcode scanning, and auto stock deduction.
-- **Workspace**: Desk workspace updated with complete inventory operations shortcuts.
+## Confirmed Architecture & Phase 3 Capabilities
+- **Sales & Financial Engine (`mahi.sales_finance_engine`)**:
+  - `make_distributor_ledger_entry`: Double-entry financial receivables accounting for buyers.
+  - `calculate_tax_breakup`: Indian Footwear GST calculation (Intra-State CGST+SGST, Inter-State IGST, Non-GST).
+  - `evaluate_invoice_payment_status`: Automated due date, overdue days, and smart 55-day upcoming due reminder calculation.
+  - `get_distributor_outstanding_summary`: Aging reports, outstanding balances, and credit tracking.
+- **Distributor Quotation (QTN)**: Sets/pairs calculation, discount, tax breakdown, 1-click invoice conversion, and WhatsApp message sharing.
+- **Sales Invoice (INV)**: GST and Non-GST compliant tax invoices, barcode billing scanner support, auto due date calculation from credit terms (default 60 days).
+- **Payment Entry (PAY)**: Partial and full payment receipts, multi-invoice allocations, transaction references (NEFT/UPI/Cheque), and unallocated advance handling.
+- **Distributor Ledger Entry (DLE)**: Immutable audit trail tracking debits (+ receivable) and credits (- received) with running balance.
+- **Workspace**: Desk workspace updated to "Footwear Inventory & Sales" with billing shortcuts and finance cards.
