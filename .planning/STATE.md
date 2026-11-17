@@ -1,24 +1,23 @@
 # STATE: Karishma Footwear ERP
 
-## Current Phase
-Phase 3: Sales & Invoicing (COMPLETED) → Next: Phase 4: CRM & Business Analytics
+## Current Milestone
+Milestone 1: Core ERP Platform (Backend Complete → Frontend Commencing)
 
-## Phase Status
-| Phase | Status | Started | Completed |
-|-------|--------|---------|-----------|
-| 1. Project Foundation & Master DocTypes | COMPLETED | 2026-11-17 | 2026-11-17 |
-| 2. Inventory & Stock Workflows (PO, GRN, Stock Ledger, Transfers, Returns, Barcodes, Dispatch) | COMPLETED | 2026-11-17 | 2026-11-17 |
-| 3. Sales & Invoicing (Quotations, Sales Invoices, Payments, Due Dates, Reminders) | COMPLETED | 2026-11-17 | 2026-11-17 |
-| 4. CRM & Business Analytics (Leads, Pipelines, Follow-ups, Dashboards, Reports) | PENDING | — | — |
+## Backend Phase Status (Frappe v15)
+| Phase | Scope | Status | Completed |
+|---|---|---|---|
+| **Phase 1: Foundation** | Master DocTypes, Barcode scheme (`890...`), Color, Size, Set Types, Godowns, Vendors, Distributors, Roles, Permissions | COMPLETED | 2026-11-17 |
+| **Phase 2: Inventory** | PO, GRN (Goods Receipt), Stock Ledger Entry, Godown Transfer, Vendor Return, Barcode Resolver, Distributor Dispatch | COMPLETED | 2026-11-17 |
+| **Phase 3: Sales & Payments** | Distributor Quotations, Sales Invoices (GST/Non-GST), Payment Entries, Due Dates, 55-Day Smart Reminders, Financial Ledger | COMPLETED | 2026-11-17 |
+| **Phase 4: CRM & Reports** | Leads, 9 Pipeline Stages, Follow-up Dialog, Reminders, 1-Click Distributor Conversion, Executive KPIs, Reports, Workspace | COMPLETED | 2026-11-17 |
 
-## Confirmed Architecture & Phase 3 Capabilities
-- **Sales & Financial Engine (`mahi.sales_finance_engine`)**:
-  - `make_distributor_ledger_entry`: Double-entry financial receivables accounting for buyers.
-  - `calculate_tax_breakup`: Indian Footwear GST calculation (Intra-State CGST+SGST, Inter-State IGST, Non-GST).
-  - `evaluate_invoice_payment_status`: Automated due date, overdue days, and smart 55-day upcoming due reminder calculation.
-  - `get_distributor_outstanding_summary`: Aging reports, outstanding balances, and credit tracking.
-- **Distributor Quotation (QTN)**: Sets/pairs calculation, discount, tax breakdown, 1-click invoice conversion, and WhatsApp message sharing.
-- **Sales Invoice (INV)**: GST and Non-GST compliant tax invoices, barcode billing scanner support, auto due date calculation from credit terms (default 60 days).
-- **Payment Entry (PAY)**: Partial and full payment receipts, multi-invoice allocations, transaction references (NEFT/UPI/Cheque), and unallocated advance handling.
-- **Distributor Ledger Entry (DLE)**: Immutable audit trail tracking debits (+ receivable) and credits (- received) with running balance.
-- **Workspace**: Desk workspace updated to "Footwear Inventory & Sales" with billing shortcuts and finance cards.
+## Next Phase: React.js Frontend Application
+- **Directory**: `/home/subhash/mahi/frontend`
+- **Stack**: React.js (Vite) + Tailwind CSS + Lucide Icons + React Router + Axios / Frappe React SDK
+- **Key Modules**:
+  1. Auth & Shell: Login page, persistent session/token auth, responsive sidebar navigation, user profile.
+  2. Inventory & Catalog: Products, variants, godown live stock grid, barcode scanner integration.
+  3. Procurement & Inward: Purchase Orders, GRN inward with barcode scanning, vendor returns.
+  4. Sales & Invoicing: Distributor quotations, GST invoice generator, payment tracking & collection.
+  5. CRM & Pipeline: Kanban / funnel pipeline, lead cards, follow-up scheduler, 1-click conversion to distributor.
+  6. Executive Dashboard: Real-time KPIs, top purchasers, aging debtors, monthly trends, and charts.
