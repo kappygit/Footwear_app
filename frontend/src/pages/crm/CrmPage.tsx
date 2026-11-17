@@ -15,11 +15,31 @@ import {
 import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 
+const DEFAULT_SOURCES = [
+  { name: 'WhatsApp', source_name: 'WhatsApp' },
+  { name: 'Trade Fair', source_name: 'Trade Fair' },
+  { name: 'Direct Visit', source_name: 'Direct Visit' },
+  { name: 'Referral', source_name: 'Referral' },
+  { name: 'Cold Call', source_name: 'Cold Call' },
+];
+
+const DEFAULT_STAGES = [
+  { name: 'New Lead', stage_name: 'New Lead', color: 'slate' },
+  { name: 'Contacted', stage_name: 'Contacted', color: 'blue' },
+  { name: 'Interested', stage_name: 'Interested', color: 'indigo' },
+  { name: 'Sample Sent', stage_name: 'Sample Sent', color: 'purple' },
+  { name: 'Meeting Done', stage_name: 'Meeting Done', color: 'amber' },
+  { name: 'Quotation Sent', stage_name: 'Quotation Sent', color: 'orange' },
+  { name: 'Negotiation', stage_name: 'Negotiation', color: 'rose' },
+  { name: 'Won', stage_name: 'Won', color: 'emerald' },
+  { name: 'Lost', stage_name: 'Lost', color: 'slate' },
+];
+
 export const CrmPage: React.FC = () => {
   const { showToast } = useToast();
   const [leads, setLeads] = useState<any[]>([]);
-  const [sources, setSources] = useState<any[]>([]);
-  const [stages, setStages] = useState<any[]>([]);
+  const [sources, setSources] = useState<any[]>(DEFAULT_SOURCES);
+  const [stages, setStages] = useState<any[]>(DEFAULT_STAGES);
   const [loading, setLoading] = useState(true);
 
   // Modal States
@@ -47,14 +67,19 @@ export const CrmPage: React.FC = () => {
   const fetchLeads = async () => {
     setLoading(true);
     try {
-      const [leadsRes, srcRes, stgRes] = await Promise.all([
+      const [leadsRes, srcRes, stgRes] = await Promise.allSettled([
         apiClient.get('/api/resource/Footwear Lead?fields=["name","company_name","contact_person","mobile","city","lead_source","stage","estimated_monthly_pairs","next_follow_up_date","reminder_status","converted_distributor","notes"]&limit_page_length=100&order_by=creation desc'),
         apiClient.get('/api/resource/Lead Source?fields=["name","source_name"]&limit_page_length=50'),
         apiClient.get('/api/resource/Lead Stage?fields=["name","stage_name","order_idx","stage_type","color"]&order_by=order_idx asc'),
       ]);
-      setLeads(leadsRes.data.data || []);
-      setSources(srcRes.data.data || []);
-      setStages(stgRes.data.data || []);
+
+      if (leadsRes.status === 'fulfilled') setLeads(leadsRes.value.data.data || []);
+      if (srcRes.status === 'fulfilled' && srcRes.value.data.data?.length > 0) {
+        setSources(srcRes.value.data.data);
+      }
+      if (stgRes.status === 'fulfilled' && stgRes.value.data.data?.length > 0) {
+        setStages(stgRes.value.data.data);
+      }
     } catch (err) {
       console.error('Failed to load leads:', err);
     } finally {

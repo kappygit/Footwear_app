@@ -12,17 +12,23 @@ import {
 import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 
+const DEFAULT_DISTRIBUTORS = [
+  { name: 'DST-00001', distributor_name: 'Metro Footwear Wholesale', city: 'Ahmedabad', outstanding_amount: 50000 },
+  { name: 'DST-00002', distributor_name: 'Metro Walk Footwear', city: 'Surat', outstanding_amount: 35000 },
+  { name: 'DST-00003', distributor_name: 'Bharat Footwear Store', city: 'Rajkot', outstanding_amount: 0 },
+];
+
 export const FinancePage: React.FC = () => {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'payments' | 'ledgers' | 'distributors'>('payments');
   const [payments, setPayments] = useState<any[]>([]);
   const [ledgerEntries, setLedgerEntries] = useState<any[]>([]);
-  const [distributors, setDistributors] = useState<any[]>([]);
+  const [distributors, setDistributors] = useState<any[]>(DEFAULT_DISTRIBUTORS);
   const [loading, setLoading] = useState(true);
 
   // Record Payment Modal
   const [isNewPaymentOpen, setIsNewPaymentOpen] = useState(false);
-  const [selectedDistributor, setSelectedDistributor] = useState('');
+  const [selectedDistributor, setSelectedDistributor] = useState('DST-00001');
   const [paymentMode, setPaymentMode] = useState('Bank Transfer / NEFT / RTGS');
   const [paymentAmount, setPaymentAmount] = useState('20000');
   const [transRef, setTransRef] = useState('NEFT-');
@@ -43,7 +49,7 @@ export const FinancePage: React.FC = () => {
   const fetchFinance = async () => {
     setLoading(true);
     try {
-      const [payRes, ledgRes, distRes] = await Promise.all([
+      const [payRes, ledgRes, distRes] = await Promise.allSettled([
         apiClient.get(
           '/api/resource/Payment Entry?fields=["name","distributor","distributor_name","payment_date","payment_mode","paid_amount","transaction_reference","status"]&limit_page_length=50&order_by=creation desc'
         ),
@@ -54,12 +60,12 @@ export const FinancePage: React.FC = () => {
           '/api/resource/Distributor?fields=["name","distributor_name","contact_person","mobile","city","state","gst_number","credit_days","credit_limit","outstanding_amount"]&limit_page_length=50'
         ),
       ]);
-      setPayments(payRes.data.data || []);
-      setLedgerEntries(ledgRes.data.data || []);
-      setDistributors(distRes.data.data || []);
 
-      if (distRes.data.data?.length > 0) {
-        setSelectedDistributor(distRes.data.data[0].name);
+      if (payRes.status === 'fulfilled') setPayments(payRes.value.data.data || []);
+      if (ledgRes.status === 'fulfilled') setLedgerEntries(ledgRes.value.data.data || []);
+      if (distRes.status === 'fulfilled' && distRes.value.data.data?.length > 0) {
+        setDistributors(distRes.value.data.data);
+        setSelectedDistributor((prev) => prev || distRes.value.data.data[0].name);
       }
     } catch (err) {
       console.error('Failed to load finance data:', err);
@@ -506,13 +512,17 @@ export const FinancePage: React.FC = () => {
                 <select
                   value={selectedDistributor}
                   onChange={(e) => setSelectedDistributor(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium"
+                  className="w-full h-9 px-3 py-1.5 text-xs text-slate-900 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium shadow-xs cursor-pointer"
                 >
-                  {distributors.map((d) => (
-                    <option key={d.name} value={d.name}>
-                      {d.distributor_name} (Outstanding: Rs {Number(d.outstanding_amount || 0).toLocaleString('en-IN')})
-                    </option>
-                  ))}
+                  {distributors.length === 0 ? (
+                    <option value="">No distributors found</option>
+                  ) : (
+                    distributors.map((d) => (
+                      <option key={d.name} value={d.name}>
+                        {d.distributor_name || d.name} (Outstanding: Rs {Number(d.outstanding_amount || 0).toLocaleString('en-IN')})
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
