@@ -4,13 +4,42 @@ import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { BarcodeLabel } from '../../components/common/BarcodeLabel';
 
+const DEFAULT_CATEGORIES = [
+  { name: 'Men Casual', category_name: 'Men Casual' },
+  { name: 'Men Formal', category_name: 'Men Formal' },
+  { name: 'Men Sandal', category_name: 'Men Sandal' },
+  { name: 'Women Daily Wear', category_name: 'Women Daily Wear' },
+  { name: 'Women Ethnic', category_name: 'Women Ethnic' },
+  { name: 'Kids Footwear', category_name: 'Kids Footwear' },
+];
+
+const DEFAULT_COLORS = [
+  { name: 'Black', color_name: 'Black' },
+  { name: 'Brown', color_name: 'Brown' },
+  { name: 'Tan', color_name: 'Tan' },
+  { name: 'White', color_name: 'White' },
+  { name: 'Beige', color_name: 'Beige' },
+  { name: 'Navy Blue', color_name: 'Navy Blue' },
+  { name: 'Cherry', color_name: 'Cherry' },
+  { name: 'Grey', color_name: 'Grey' },
+];
+
+const DEFAULT_SIZES = [
+  { name: '6', size_value: '6' },
+  { name: '7', size_value: '7' },
+  { name: '8', size_value: '8' },
+  { name: '9', size_value: '9' },
+  { name: '10', size_value: '10' },
+  { name: '11', size_value: '11' },
+];
+
 export const CatalogPage: React.FC = () => {
   const { showToast } = useToast();
   const [designs, setDesigns] = useState<any[]>([]);
   const [variants, setVariants] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [colors, setColors] = useState<any[]>([]);
-  const [sizes, setSizes] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>(DEFAULT_CATEGORIES);
+  const [colors, setColors] = useState<any[]>(DEFAULT_COLORS);
+  const [sizes, setSizes] = useState<any[]>(DEFAULT_SIZES);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -20,7 +49,7 @@ export const CatalogPage: React.FC = () => {
   // New Design Modal
   const [isNewDesignOpen, setIsNewDesignOpen] = useState(false);
   const [designName, setDesignName] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Men Casual');
   const [selectedColors, setSelectedColors] = useState<string[]>(['Black', 'Brown']);
   const [selectedSizes, setSelectedSizes] = useState<string[]>(['7', '8', '9']);
   const [purchasePrice, setPurchasePrice] = useState('450');
@@ -31,21 +60,25 @@ export const CatalogPage: React.FC = () => {
   const fetchCatalog = async () => {
     setLoading(true);
     try {
-      const [dRes, vRes, cRes, colRes, szRes] = await Promise.all([
+      const [dRes, vRes, cRes, colRes, szRes] = await Promise.allSettled([
         apiClient.get('/api/resource/Product Design?fields=["name","design_name","category","purchase_price","selling_price","mrp","is_active"]&limit_page_length=50&order_by=creation desc'),
         apiClient.get('/api/resource/Product Variant?fields=["name","variant_name","item_code","barcode","color","size","purchase_price","selling_price","mrp"]&limit_page_length=150&order_by=creation desc'),
         apiClient.get('/api/resource/Product Category?fields=["name","category_name"]&limit_page_length=20'),
         apiClient.get('/api/resource/Color Master?fields=["name","color_name"]&limit_page_length=20'),
-        apiClient.get('/api/resource/Size Master?fields=["name","size_code"]&limit_page_length=20'),
+        apiClient.get('/api/resource/Size Master?fields=["name","size_value"]&limit_page_length=20'),
       ]);
-      setDesigns(dRes.data.data || []);
-      setVariants(vRes.data.data || []);
-      setCategories(cRes.data.data || []);
-      setColors(colRes.data.data || []);
-      setSizes(szRes.data.data || []);
 
-      if (cRes.data.data?.length > 0) {
-        setSelectedCategory(cRes.data.data[0].name);
+      if (dRes.status === 'fulfilled') setDesigns(dRes.value.data.data || []);
+      if (vRes.status === 'fulfilled') setVariants(vRes.value.data.data || []);
+      if (cRes.status === 'fulfilled' && cRes.value.data.data?.length > 0) {
+        setCategories(cRes.value.data.data);
+        setSelectedCategory((prev) => prev || cRes.value.data.data[0].name);
+      }
+      if (colRes.status === 'fulfilled' && colRes.value.data.data?.length > 0) {
+        setColors(colRes.value.data.data);
+      }
+      if (szRes.status === 'fulfilled' && szRes.value.data.data?.length > 0) {
+        setSizes(szRes.value.data.data);
       }
     } catch (err) {
       console.error('Failed to load catalog:', err);
@@ -307,11 +340,11 @@ export const CatalogPage: React.FC = () => {
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none bg-white font-medium"
+                    className="w-full h-9 px-3 py-1.5 text-xs text-slate-900 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none bg-white font-medium cursor-pointer shadow-xs"
                   >
                     {categories.map((c) => (
                       <option key={c.name} value={c.name}>
-                        {c.category_name}
+                        {c.category_name || c.name}
                       </option>
                     ))}
                   </select>
@@ -325,19 +358,20 @@ export const CatalogPage: React.FC = () => {
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {colors.map((c) => {
-                    const isSelected = selectedColors.includes(c.color_name);
+                    const colorVal = c.color_name || c.name;
+                    const isSelected = selectedColors.includes(colorVal);
                     return (
                       <button
                         type="button"
                         key={c.name}
-                        onClick={() => toggleColor(c.color_name)}
+                        onClick={() => toggleColor(colorVal)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
                           isSelected
                             ? 'bg-amber-500 border-amber-600 text-slate-950 shadow-xs'
                             : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                         }`}
                       >
-                        {c.color_name}
+                        {colorVal}
                       </button>
                     );
                   })}
@@ -351,19 +385,20 @@ export const CatalogPage: React.FC = () => {
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {sizes.map((s) => {
-                    const isSelected = selectedSizes.includes(s.size_code);
+                    const sizeVal = s.size_value || s.name;
+                    const isSelected = selectedSizes.includes(sizeVal);
                     return (
                       <button
                         type="button"
                         key={s.name}
-                        onClick={() => toggleSize(s.size_code)}
+                        onClick={() => toggleSize(sizeVal)}
                         className={`w-9 h-8 rounded-lg text-xs font-bold transition cursor-pointer border flex items-center justify-center ${
                           isSelected
                             ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
                             : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                         }`}
                       >
-                        {s.size_code}
+                        {sizeVal}
                       </button>
                     );
                   })}
