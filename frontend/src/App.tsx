@@ -11,6 +11,7 @@ import { ProcurementPage } from './pages/procurement/ProcurementPage';
 import { SalesPage } from './pages/sales/SalesPage';
 import { FinancePage } from './pages/finance/FinancePage';
 import { CrmPage } from './pages/crm/CrmPage';
+import { FieldForcePage } from './pages/fieldforce/FieldForcePage';
 import { ReportsPage } from './pages/reports/ReportsPage';
 
 const ProtectedLayout: React.FC = () => {
@@ -48,6 +49,7 @@ export const App: React.FC = () => {
               <Route path="sales" element={<SalesPage />} />
               <Route path="finance" element={<FinancePage />} />
               <Route path="crm" element={<CrmPage />} />
+              <Route path="fieldforce" element={<FieldForcePage />} />
               <Route path="reports" element={<ReportsPage />} />
             </Route>
 

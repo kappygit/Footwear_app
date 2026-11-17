@@ -39,7 +39,9 @@ def run_health_check():
         # Sales & Billing
         "Distributor Quotation", "Sales Invoice", "Payment Entry", "Distributor Ledger Entry",
         # CRM & Pipeline
-        "Lead Stage", "Lead Source", "Lead Follow Up", "Footwear Lead"
+        "Lead Stage", "Lead Source", "Lead Follow Up", "Footwear Lead",
+        # Milestone 2: Sales Force & Representatives
+        "Sales Representative", "Sales Visit Log"
     ]
 
     missing_dt = []
@@ -139,6 +141,19 @@ def run_health_check():
         results.append(("Role-Based Access Control", "PASS", f"All roles configured: {', '.join(roles[:4])}..."))
     else:
         results.append(("Role-Based Access Control", "WARN", f"Missing roles: {missing_roles}"))
+
+    # -----------------------------------------------------------------
+    # CHECK 6: Milestone 2 Field Force & Commission Engine
+    # -----------------------------------------------------------------
+    try:
+        from mahi.sales_rep_engine import get_sales_rep_performance
+        t0 = time.time()
+        rep_perf = get_sales_rep_performance()
+        t_rep = (time.time() - t0) * 1000.0
+        reps_count = len(rep_perf.get("representatives", []))
+        results.append(("Field Force Analytics Engine", "PASS", f"{reps_count} reps evaluated in {t_rep:.2f} ms"))
+    except Exception as e:
+        results.append(("Field Force Analytics Engine", "FAIL", str(e)))
 
     # Print summary table
     print("\n{:<32} {:<10} {:<45}".format("TEST CATEGORY", "STATUS", "DETAILS"))

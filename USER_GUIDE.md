@@ -114,6 +114,26 @@ Welcome to **Karishma Footwear ERP**, a centralized enterprise platform designed
 
 ---
 
+### H. Field Force & Sales Representatives (`/fieldforce`)
+1. **Sales Executive Leaderboard**:
+   - Real-time ranking of sales representatives based on actual wholesale footwear pairs sold.
+   - Monthly target progress bars with visual indicators:
+     - `Target Exceeded` (Green): 100%+ target met.
+     - `High Performer` (Blue): 75% to 99% achieved.
+     - `On Track` (Amber): 40% to 74% achieved.
+     - `Needs Momentum` (Red): Under 40%.
+2. **Wholesale Pair Commission Accrual**:
+   - Commission is automatically calculated dynamically at ₹5.00 – ₹6.50 per billed pair on submitted sales invoices.
+   - Accrued incentive totals update in real-time as sales transactions are booked.
+3. **Daily Field Visit Logging**:
+   - Sales reps and managers can log on-ground distributor or retailer shop visits.
+   - Record visit purpose (`New Order Booking`, `Payment Collection`, `Catalog Demo & Price Discussion`).
+   - Track meeting outcome, pairs booked on-site, and on-spot payments collected.
+4. **Territory & Route Breakdown**:
+   - Visual market contribution by territory across Saurashtra & Kutch, South Gujarat, Central Gujarat, and Maharashtra.
+
+---
+
 ## 3. Server Management & Automated Backups
 
 ### Starting & Stopping Services

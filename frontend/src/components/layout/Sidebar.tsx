@@ -8,6 +8,7 @@ import {
   ReceiptText,
   CreditCard,
   Users,
+  Briefcase,
   BarChart3,
   LogOut,
   ShieldCheck,
@@ -23,6 +24,7 @@ const navItems = [
   { to: '/sales', label: 'Sales & Invoicing', icon: ReceiptText },
   { to: '/finance', label: 'Finance & Outstanding', icon: CreditCard },
   { to: '/crm', label: 'CRM & Lead Pipeline', icon: Users },
+  { to: '/fieldforce', label: 'Field Force & Reps', icon: Briefcase },
   { to: '/reports', label: 'Reports Hub', icon: BarChart3 },
 ];
 
