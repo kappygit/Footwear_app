@@ -22,6 +22,7 @@ Milestone 2: Enterprise UX, Toast System, PWA & Client-Side Resiliency (100% OPE
 | **Phase 7: Enterprise Operations** | Printable GST Tax Invoices (A4 print/PDF), Quotation Suite & 1-Click Invoice Converter, Outward Dispatches (FR-8), Vendor Returns (FR-5), Vendor Master, Distributor Onboarding | COMPLETED | 2026-11-17 |
 | **Phase 8 (Phase 11): Production Hardening** | Reports Hub with CSV export, Master Health Verification Suite (`scripts/verify_system_health.sh`), Systemd daemons, Nginx reverse proxy, Crontab nightly backups | COMPLETED | 2026-11-17 |
 | **Phase 9 (Milestone 2): UX & Resiliency** | Global Toast Notification System (`ToastContext.tsx`), Frappe error extraction interceptor (`client.ts`), User Profile & RBAC Modal (`UserProfileModal.tsx`), PWA manifest (`manifest.json`) | COMPLETED | 2026-11-17 |
+| **Phase 10 (Milestone 2): Field Force Tracking** | Sales Representative & Field Visit Log DocTypes, Sales Commission per pair engine (`sales_rep_engine.py`), Executive Leaderboard, Route distribution, and React Field Force Hub (`FieldForcePage.tsx`) | COMPLETED | 2026-11-17 |
 
 ## Frontend Live Workflows (`http://192.168.29.171:5173`)
 1. **Executive Dashboard (`/`)**: Real-time stock valuation, monthly sales, distributor receivables, active leads, Recharts cashflow trends, and top wholesale buyers.
@@ -44,5 +45,6 @@ Milestone 2: Enterprise UX, Toast System, PWA & Client-Side Resiliency (100% OPE
    - Tab 2: Immutable Distributor Financial Ledger audit trail.
    - Tab 3: Distributor Directory with "Onboard Wholesale Distributor" modal and 1-click WhatsApp payment reminders on overdue accounts.
 7. **CRM & Lead Funnel (`/crm`)**: 9 pipeline stages, "New Lead" registration, "Log Follow-up" scheduler dialog, WhatsApp direct messaging, and 1-Click conversion to registered Distributor.
-8. **Reports Hub (`/reports`)**: Live interactive report viewer for Distributor Ageing, Godown Valuation, and Lead Pipeline with 1-click CSV export and Frappe Query Report deep links.
-9. **Global Shell & Profile**: Floating Toast notifications for all transactional actions, live Frappe ping latency indicator, and User Profile & RBAC permission inspector modal.
+8. **Field Force & Sales Representatives (`/fieldforce`)**: Real-time sales rep leaderboard, target progress tracking, wholesale footwear pair commission accrual, daily field visit logger with order and collection telemetry, and territory distribution analytics.
+9. **Reports Hub (`/reports`)**: Live interactive report viewer for Distributor Ageing, Godown Valuation, and Lead Pipeline with 1-click CSV export and Frappe Query Report deep links.
+10. **Global Shell & Profile**: Floating Toast notifications for all transactional actions, live Frappe ping latency indicator, and User Profile & RBAC permission inspector modal.
