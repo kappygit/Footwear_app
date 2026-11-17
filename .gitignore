@@ -6,3 +6,11 @@ node_modules/
 backups/
 frontend/dist/
 *.log
+*.log.*
+backend/logs/
+backend/config/pids/
+backend/sites/*/logs/
+backend/sites/*/locks/
+backend/sites/*/indexes/
+backend/sites/*/touched_tables.json
+backend/sites/*/private/backups/
