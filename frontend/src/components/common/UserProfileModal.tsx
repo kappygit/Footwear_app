@@ -54,7 +54,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ onClose }) =
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-600 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
               <User className="w-4 h-4" />
             </div>
             <h3 className="font-bold text-slate-900 text-base">User Profile & Permissions</h3>
@@ -65,13 +65,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ onClose }) =
         </div>
 
         {/* User Card */}
-        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 mb-4 flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-full bg-slate-900 text-amber-400 flex items-center justify-center font-bold text-base shrink-0 shadow-md">
+        <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70 mb-4 flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-base shrink-0 shadow-md shadow-blue-500/20">
             {user ? user[0].toUpperCase() : 'A'}
           </div>
           <div>
             <h4 className="font-bold text-slate-900 text-sm">{user || 'Administrator'}</h4>
-            <p className="text-[11px] text-slate-500">Active ERP Session</p>
+            <p className="text-[11px] text-slate-400">admin@karishmafootwear.com</p>
             <div className="flex items-center gap-1.5 mt-1 text-[10px] text-emerald-700 font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Frappe v15 Authenticated</span>
@@ -89,9 +89,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ onClose }) =
               {roles.map((r) => (
                 <span
                   key={r}
-                  className="px-2.5 py-1 bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold flex items-center gap-1"
+                  className="px-2.5 py-1 bg-white border border-slate-200/80 text-slate-700 rounded-lg text-[11px] font-semibold flex items-center gap-1 shadow-2xs"
                 >
-                  <ShieldCheck className="w-3 h-3 text-amber-500" />
+                  <ShieldCheck className="w-3 h-3 text-blue-600" />
                   <span>{r}</span>
                 </span>
               ))}

@@ -234,13 +234,12 @@ export const CrmPage: React.FC = () => {
               className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 shrink-0 flex items-center gap-2 shadow-xs"
             >
               <span className="text-[11px] font-medium text-slate-700">{stg.stage_name}</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                stg.stage_type === 'Won'
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : stg.stage_type === 'Lost'
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${stg.stage_type === 'Won'
+                ? 'bg-emerald-100 text-emerald-800'
+                : stg.stage_type === 'Lost'
                   ? 'bg-rose-100 text-rose-800'
                   : 'bg-amber-100 text-amber-900'
-              }`}>
+                }`}>
                 {count}
               </span>
             </div>
@@ -312,13 +311,12 @@ export const CrmPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-semibold text-[11px] ${
-                        l.stage === 'Won'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : l.stage === 'Lost'
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-semibold text-[11px] ${l.stage === 'Won'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : l.stage === 'Lost'
                           ? 'bg-rose-50 text-rose-700'
                           : 'bg-amber-50 text-amber-700'
-                      }`}>
+                        }`}>
                         {l.stage}
                       </span>
                     </td>
@@ -336,15 +334,14 @@ export const CrmPage: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                        l.reminder_status === 'Overdue'
-                          ? 'bg-rose-100 text-rose-800'
-                          : l.reminder_status === 'Due Today'
+                      <span className={`inline-flex px-2 py-0.5 rounded-full font-bold text-[10px] ${l.reminder_status === 'Overdue'
+                        ? 'bg-rose-100 text-rose-800'
+                        : l.reminder_status === 'Due Today'
                           ? 'bg-amber-100 text-amber-800 animate-pulse'
                           : l.reminder_status === 'Completed'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-blue-50 text-blue-700'
-                      }`}>
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-blue-50 text-blue-700'
+                        }`}>
                         {l.reminder_status}
                       </span>
                     </td>
