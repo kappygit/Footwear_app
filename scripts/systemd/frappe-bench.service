@@ -1,0 +1,17 @@
+[Unit]
+Description=Karishma Footwear ERP - Frappe Bench Service
+After=network.target mariadb.service redis-server.service
+
+[Service]
+Type=simple
+User=subhash
+WorkingDirectory=/home/subhash/mahi/backend
+ExecStart=/home/subhash/.local/bin/bench start
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/subhash/mahi/backend/logs/bench.log
+StandardError=append:/home/subhash/mahi/backend/logs/bench.error.log
+Environment=PATH=/home/subhash/mahi/backend/env/bin:/home/subhash/.local/bin:/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=multi-user.target

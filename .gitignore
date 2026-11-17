@@ -8,6 +8,7 @@ frontend/dist/
 *.log
 *.log.*
 backend/logs/
+logs
 backend/config/pids/
 backend/sites/*/logs/
 backend/sites/*/locks/

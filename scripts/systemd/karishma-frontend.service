@@ -1,0 +1,17 @@
+[Unit]
+Description=Karishma Footwear ERP - React Vite Frontend Service
+After=network.target frappe-bench.service
+
+[Service]
+Type=simple
+User=subhash
+WorkingDirectory=/home/subhash/mahi/frontend
+ExecStart=/home/subhash/.nvm/versions/node/v24.22.1/bin/node /home/subhash/mahi/frontend/node_modules/.bin/vite --host 0.0.0.0 --port 5173
+Restart=always
+RestartSec=5
+StandardOutput=append:/home/subhash/mahi/frontend/vite.log
+StandardError=append:/home/subhash/mahi/frontend/vite.error.log
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
