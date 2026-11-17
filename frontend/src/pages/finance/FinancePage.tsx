@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import {
   CreditCard,
-  ArrowDownRight,
-  ArrowUpRight,
   CheckCircle2,
   Plus,
   X,
   FileCheck,
+  Building2,
+  MessageSquare,
+  ShieldCheck,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
 
 export const FinancePage: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'payments' | 'ledgers' | 'distributors'>('payments');
   const [payments, setPayments] = useState<any[]>([]);
   const [ledgerEntries, setLedgerEntries] = useState<any[]>([]);
   const [distributors, setDistributors] = useState<any[]>([]);
@@ -24,13 +26,31 @@ export const FinancePage: React.FC = () => {
   const [transRef, setTransRef] = useState('NEFT-');
   const [submitting, setSubmitting] = useState(false);
 
+  // New Distributor Modal
+  const [isNewDistributorOpen, setIsNewDistributorOpen] = useState(false);
+  const [distName, setDistName] = useState('');
+  const [distContact, setDistContact] = useState('');
+  const [distMobile, setDistMobile] = useState('');
+  const [distEmail, setDistEmail] = useState('');
+  const [distCity, setDistCity] = useState('');
+  const [distState, setDistState] = useState('Gujarat');
+  const [distGst, setDistGst] = useState('');
+  const [distCreditDays, setDistCreditDays] = useState('60');
+  const [distCreditLimit, setDistCreditLimit] = useState('500000');
+
   const fetchFinance = async () => {
     setLoading(true);
     try {
       const [payRes, ledgRes, distRes] = await Promise.all([
-        apiClient.get('/api/resource/Payment Entry?fields=["name","distributor","distributor_name","payment_date","payment_mode","paid_amount","transaction_reference","status"]&limit_page_length=50&order_by=creation desc'),
-        apiClient.get('/api/resource/Distributor Ledger Entry?fields=["name","posting_date","distributor","distributor_name","voucher_type","voucher_no","debit","credit","balance"]&limit_page_length=50&order_by=creation desc'),
-        apiClient.get('/api/resource/Distributor?fields=["name","distributor_name","city"]&limit_page_length=50'),
+        apiClient.get(
+          '/api/resource/Payment Entry?fields=["name","distributor","distributor_name","payment_date","payment_mode","paid_amount","transaction_reference","status"]&limit_page_length=50&order_by=creation desc'
+        ),
+        apiClient.get(
+          '/api/resource/Distributor Ledger Entry?fields=["name","posting_date","distributor","distributor_name","voucher_type","voucher_no","debit_amount","credit_amount","balance_amount","remarks"]&limit_page_length=50&order_by=creation desc'
+        ),
+        apiClient.get(
+          '/api/resource/Distributor?fields=["name","distributor_name","contact_person","mobile","city","state","gst_number","credit_days","credit_limit","outstanding_amount"]&limit_page_length=50'
+        ),
       ]);
       setPayments(payRes.data.data || []);
       setLedgerEntries(ledgRes.data.data || []);
@@ -50,6 +70,7 @@ export const FinancePage: React.FC = () => {
     fetchFinance();
   }, []);
 
+  // 1. Submit Payment Entry
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     const amount = parseFloat(paymentAmount) || 0;
@@ -84,26 +105,77 @@ export const FinancePage: React.FC = () => {
     }
   };
 
+  // 2. Submit New Distributor
+  const handleCreateDistributor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await apiClient.post('/api/resource/Distributor', {
+        distributor_name: distName,
+        contact_person: distContact,
+        mobile: distMobile,
+        email: distEmail,
+        city: distCity,
+        state: distState,
+        gst_number: distGst,
+        credit_days: parseInt(distCreditDays, 10) || 60,
+        credit_limit: parseFloat(distCreditLimit) || 500000,
+      });
+
+      alert(`Distributor "${distName}" onboarded successfully!`);
+      setIsNewDistributorOpen(false);
+      setDistName('');
+      setDistContact('');
+      setDistMobile('');
+      setDistEmail('');
+      setDistCity('');
+      setDistGst('');
+      fetchFinance();
+    } catch (err: any) {
+      console.error('Distributor creation error:', err);
+      alert('Failed to onboard distributor.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const totalOutstanding = distributors.reduce(
+    (acc, d) => acc + (Number(d.outstanding_amount) || 0),
+    0
+  );
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
             Finance & Payment Collection
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Distributor payment receipts, immutable financial ledger, and credit term settlements
+            Distributor payment receipts, immutable financial ledger, and 60-day credit term settlements
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsNewPaymentOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold transition shadow-md shadow-amber-500/20 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Record Payment</span>
-          </button>
+          {activeTab === 'distributors' ? (
+            <button
+              onClick={() => setIsNewDistributorOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-md shadow-slate-900/20 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Onboard Distributor</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsNewPaymentOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-emerald-600/20 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Record Payment</span>
+            </button>
+          )}
+
           <button
             onClick={fetchFinance}
             className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition shadow-sm cursor-pointer"
@@ -113,173 +185,308 @@ export const FinancePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Payment Entries */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-purple-600" />
-            Payment Receipts & Collections ({payments.length})
-          </h2>
-          <span className="text-xs text-slate-500 font-medium">
-            Multi-invoice allocation support (NEFT, UPI, Cheque, Cash)
-          </span>
+      {/* Financial Health Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Total Outstanding Receivables
+            </span>
+            <p className="text-xl font-black text-slate-900 mt-1">
+              Rs {totalOutstanding.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Across {distributors.length} registered distributors</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+            ₹
+          </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4 font-bold">Receipt ID</th>
-                <th className="py-3 px-4 font-bold">Distributor</th>
-                <th className="py-3 px-4 font-bold">Payment Date</th>
-                <th className="py-3 px-4 font-bold">Mode</th>
-                <th className="py-3 px-4 font-bold">Reference / UTR</th>
-                <th className="py-3 px-4 font-bold text-right">Received Amount</th>
-                <th className="py-3 px-4 font-bold text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    Loading payments...
-                  </td>
-                </tr>
-              ) : payments.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    No payment entries recorded yet. Click &quot;Record Payment&quot; to log a collection.
-                  </td>
-                </tr>
-              ) : (
-                payments.map((p) => (
-                  <tr key={p.name} className="hover:bg-slate-50/70 transition">
-                    <td className="py-3 px-4 font-bold text-slate-900">
-                      {p.name}
-                    </td>
-                    <td className="py-3 px-4 text-slate-700 font-medium">
-                      {p.distributor_name}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {p.payment_date}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      <span className="bg-slate-100 px-2 py-0.5 rounded font-medium text-slate-700">
-                        {p.payment_mode}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-slate-500 text-[11px]">
-                      {p.transaction_reference || '—'}
-                    </td>
-                    <td className="py-3 px-4 text-right font-black text-emerald-700 text-sm">
-                      Rs {Number(p.paid_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full text-[11px]">
-                        <CheckCircle2 className="w-3 h-3" /> Submitted
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Collections Recorded
+            </span>
+            <p className="text-xl font-black text-emerald-700 mt-1">
+              Rs{' '}
+              {payments
+                .reduce((acc, p) => acc + (Number(p.paid_amount) || 0), 0)
+                .toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{payments.length} verified payment entries</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Credit Policy
+            </span>
+            <p className="text-xl font-black text-slate-800 mt-1">60 Days Default</p>
+            <p className="text-[11px] text-amber-600 font-semibold mt-0.5">Auto-alerts at 55 days</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
         </div>
       </div>
 
-      {/* Distributor Ledger Audit Trail */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800">
-            Distributor Financial Ledger Audit Trail ({ledgerEntries.length})
-          </h2>
-          <span className="text-xs text-slate-500 font-medium">
-            Immutable Double-Entry Ledger (Debit = Invoiced, Credit = Collected)
-          </span>
-        </div>
+      {/* Tabs */}
+      <div className="flex border-b border-slate-200 bg-white rounded-t-2xl px-3 pt-2 gap-2 text-xs font-bold">
+        <button
+          onClick={() => setActiveTab('payments')}
+          className={`flex items-center gap-2 px-4 py-2.5 border-b-2 transition cursor-pointer ${
+            activeTab === 'payments'
+              ? 'border-emerald-600 text-emerald-800 bg-emerald-50/50 rounded-t-lg'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <CreditCard className="w-4 h-4" />
+          <span>Payment Entries ({payments.length})</span>
+        </button>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4 font-bold">Posting Date</th>
-                <th className="py-3 px-4 font-bold">Distributor</th>
-                <th className="py-3 px-4 font-bold">Voucher Type</th>
-                <th className="py-3 px-4 font-bold">Voucher No</th>
-                <th className="py-3 px-4 font-bold text-right">Debit (+)</th>
-                <th className="py-3 px-4 font-bold text-right">Credit (-)</th>
-                <th className="py-3 px-4 font-bold text-right">Running Balance</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    Loading ledger...
-                  </td>
+        <button
+          onClick={() => setActiveTab('ledgers')}
+          className={`flex items-center gap-2 px-4 py-2.5 border-b-2 transition cursor-pointer ${
+            activeTab === 'ledgers'
+              ? 'border-slate-900 text-slate-950 bg-slate-100 rounded-t-lg'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <FileCheck className="w-4 h-4" />
+          <span>Distributor Financial Ledger ({ledgerEntries.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('distributors')}
+          className={`flex items-center gap-2 px-4 py-2.5 border-b-2 transition cursor-pointer ${
+            activeTab === 'distributors'
+              ? 'border-blue-600 text-blue-800 bg-blue-50/50 rounded-t-lg'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Building2 className="w-4 h-4" />
+          <span>Distributor Directory & Credit ({distributors.length})</span>
+        </button>
+      </div>
+
+      {/* TAB 1: PAYMENTS */}
+      {activeTab === 'payments' && (
+        <div className="bg-white rounded-b-2xl border border-t-0 border-slate-200 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-4 font-bold">Payment Voucher</th>
+                  <th className="py-3 px-4 font-bold">Distributor</th>
+                  <th className="py-3 px-4 font-bold">Payment Date</th>
+                  <th className="py-3 px-4 font-bold">Payment Mode</th>
+                  <th className="py-3 px-4 font-bold">UTR / Cheque Ref</th>
+                  <th className="py-3 px-4 font-bold text-right">Amount Received</th>
+                  <th className="py-3 px-4 font-bold text-center">Status</th>
                 </tr>
-              ) : ledgerEntries.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    No financial ledger entries posted yet.
-                  </td>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                      Loading payments...
+                    </td>
+                  </tr>
+                ) : payments.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                      No payments recorded yet. Click &quot;Record Payment&quot; to log incoming funds!
+                    </td>
+                  </tr>
+                ) : (
+                  payments.map((p) => (
+                    <tr key={p.name} className="hover:bg-slate-50/70 transition">
+                      <td className="py-3 px-4 font-bold text-slate-900 font-mono">
+                        {p.name}
+                      </td>
+                      <td className="py-3 px-4 text-slate-700 font-medium">
+                        {p.distributor_name || p.distributor}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">
+                        {p.payment_date}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">
+                        {p.payment_mode}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-600">
+                        {p.transaction_reference || 'N/A'}
+                      </td>
+                      <td className="py-3 px-4 text-right font-bold text-emerald-700">
+                        Rs {Number(p.paid_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        <span className="inline-flex px-2 py-0.5 rounded-full font-semibold text-[11px] bg-emerald-50 text-emerald-700">
+                          {p.status || 'Submitted'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: LEDGER */}
+      {activeTab === 'ledgers' && (
+        <div className="bg-white rounded-b-2xl border border-t-0 border-slate-200 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-4 font-bold">Posting Date</th>
+                  <th className="py-3 px-4 font-bold">Distributor</th>
+                  <th className="py-3 px-4 font-bold">Voucher Type</th>
+                  <th className="py-3 px-4 font-bold">Voucher No</th>
+                  <th className="py-3 px-4 font-bold text-right">Debit (+)</th>
+                  <th className="py-3 px-4 font-bold text-right">Credit (-)</th>
+                  <th className="py-3 px-4 font-bold text-right">Running Balance</th>
                 </tr>
-              ) : (
-                ledgerEntries.map((le) => (
-                  <tr key={le.name} className="hover:bg-slate-50/70 transition">
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {ledgerEntries.map((l) => (
+                  <tr key={l.name} className="hover:bg-slate-50/70 transition">
                     <td className="py-3 px-4 text-slate-600">
-                      {le.posting_date}
+                      {l.posting_date}
                     </td>
-                    <td className="py-3 px-4 font-bold text-slate-900">
-                      {le.distributor_name}
+                    <td className="py-3 px-4 text-slate-700 font-medium">
+                      {l.distributor_name || l.distributor}
                     </td>
                     <td className="py-3 px-4 text-slate-600">
-                      {le.voucher_type}
+                      {l.voucher_type}
                     </td>
-                    <td className="py-3 px-4 font-medium text-slate-800">
-                      {le.voucher_no}
+                    <td className="py-3 px-4 font-mono font-medium text-slate-900">
+                      {l.voucher_no}
                     </td>
-                    <td className="py-3 px-4 text-right font-medium">
-                      {le.debit > 0 ? (
-                        <span className="text-rose-600 font-bold flex items-center justify-end gap-0.5">
-                          <ArrowUpRight className="w-3 h-3" />
-                          Rs {Number(le.debit).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <td className="py-3 px-4 text-right font-medium text-slate-900">
+                      {l.debit_amount > 0 ? (
+                        <span className="text-slate-900">
+                          Rs {Number(l.debit_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </span>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right font-medium">
-                      {le.credit > 0 ? (
-                        <span className="text-emerald-600 font-bold flex items-center justify-end gap-0.5">
-                          <ArrowDownRight className="w-3 h-3" />
-                          Rs {Number(le.credit).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <td className="py-3 px-4 text-right font-bold text-emerald-700">
+                      {l.credit_amount > 0 ? (
+                        <span>
+                          Rs {Number(l.credit_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </span>
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </td>
                     <td className="py-3 px-4 text-right font-black text-slate-900">
-                      Rs {Number(le.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      Rs {Number(l.balance_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* MODAL: RECORD PAYMENT */}
+      {/* TAB 3: DISTRIBUTOR DIRECTORY */}
+      {activeTab === 'distributors' && (
+        <div className="bg-white rounded-b-2xl border border-t-0 border-slate-200 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-4 font-bold">Distributor</th>
+                  <th className="py-3 px-4 font-bold">Contact</th>
+                  <th className="py-3 px-4 font-bold">City / State</th>
+                  <th className="py-3 px-4 font-bold">GSTIN</th>
+                  <th className="py-3 px-4 font-bold text-right">Credit Limit</th>
+                  <th className="py-3 px-4 font-bold text-right">Credit Days</th>
+                  <th className="py-3 px-4 font-bold text-right">Outstanding</th>
+                  <th className="py-3 px-4 font-bold text-center">Nudge</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {distributors.map((d) => (
+                  <tr key={d.name} className="hover:bg-slate-50/70 transition">
+                    <td className="py-3 px-4 font-bold text-slate-900">
+                      {d.distributor_name}
+                      <span className="block text-[10px] text-slate-400 font-mono font-normal">
+                        {d.name}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">
+                      <div>{d.contact_person || 'Authorized Dealer'}</div>
+                      <span className="text-[10px] text-slate-400 font-mono">{d.mobile || 'N/A'}</span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-600">
+                      {d.city}, {d.state || 'Gujarat'}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-slate-600">
+                      {d.gst_number || '24AAACT9988F1Z2'}
+                    </td>
+                    <td className="py-3 px-4 text-right font-medium text-slate-800">
+                      Rs {Number(d.credit_limit || 500000).toLocaleString('en-IN')}
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-amber-700">
+                      {d.credit_days || 60} Days
+                    </td>
+                    <td className="py-3 px-4 text-right font-black">
+                      {d.outstanding_amount > 0 ? (
+                        <span className="text-rose-600">
+                          Rs {Number(d.outstanding_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </span>
+                      ) : (
+                        <span className="text-emerald-600">₹0 (Clear)</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      {d.outstanding_amount > 0 && d.mobile ? (
+                        <a
+                          href={`https://api.whatsapp.com/send?phone=${d.mobile.replace(/\D/g, '')}&text=${encodeURIComponent(
+                            `👟 *KARISHMA FOOTWEAR — Payment Reminder*\nDear ${d.distributor_name},\nThis is a friendly reminder that your outstanding balance of Rs ${Number(
+                              d.outstanding_amount
+                            ).toLocaleString('en-IN', {
+                              minimumFractionDigits: 2,
+                            })} is due under 60-day credit terms. Kindly arrange payment to our HDFC Account.\nThank you!`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold text-[11px] bg-emerald-50 px-2 py-1 rounded-md"
+                          title="Send WhatsApp Nudge"
+                        >
+                          <MessageSquare className="w-3 h-3" /> Nudge
+                        </a>
+                      ) : (
+                        <span className="text-slate-300">-</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 1: RECORD PAYMENT */}
       {isNewPaymentOpen && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-100">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center">
-                  <FileCheck className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                  <CreditCard className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-slate-900 text-base">Record Payment Collection</h3>
+                <h3 className="font-bold text-slate-900 text-base">Record Distributor Payment</h3>
               </div>
               <button
                 onClick={() => setIsNewPaymentOpen(false)}
@@ -297,33 +504,32 @@ export const FinancePage: React.FC = () => {
                 <select
                   value={selectedDistributor}
                   onChange={(e) => setSelectedDistributor(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none bg-white font-medium"
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium"
                 >
                   {distributors.map((d) => (
                     <option key={d.name} value={d.name}>
-                      {d.distributor_name} ({d.city || 'Gujarat'})
+                      {d.distributor_name} (Outstanding: Rs {Number(d.outstanding_amount || 0).toLocaleString('en-IN')})
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Payment Mode
-                </label>
-                <select
-                  value={paymentMode}
-                  onChange={(e) => setPaymentMode(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none bg-white"
-                >
-                  <option value="Bank Transfer / NEFT / RTGS">Bank Transfer / NEFT / RTGS</option>
-                  <option value="UPI">UPI Payment</option>
-                  <option value="Cheque">Bank Cheque</option>
-                  <option value="Cash">Cash</option>
-                </select>
-              </div>
-
               <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Payment Mode
+                  </label>
+                  <select
+                    value={paymentMode}
+                    onChange={(e) => setPaymentMode(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium"
+                  >
+                    <option value="Bank Transfer / NEFT / RTGS">Bank Transfer / NEFT / RTGS</option>
+                    <option value="UPI / QR Payment">UPI / QR Payment</option>
+                    <option value="Cheque Deposit">Cheque Deposit</option>
+                    <option value="Cash Deposit">Cash Deposit</option>
+                  </select>
+                </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                     Amount Received (Rs) *
@@ -334,37 +540,186 @@ export const FinancePage: React.FC = () => {
                     min={1}
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none font-bold text-slate-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    UTR / Cheque No / Ref
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. UTR123456"
-                    value={transRef}
-                    onChange={(e) => setTransRef(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none font-mono"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none font-bold"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Transaction / UTR / Cheque Reference
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={transRef}
+                  onChange={(e) => setTransRef(e.target.value)}
+                  placeholder="e.g. UTR12345678 or CHQ-998877"
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none font-mono"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setIsNewPaymentOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-sm transition disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
                 >
-                  {submitting ? 'Recording...' : 'Record Payment'}
+                  {submitting ? 'Recording...' : 'Record Payment Receipt'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: ONBOARD DISTRIBUTOR */}
+      {isNewDistributorOpen && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 text-base">Onboard Wholesale Distributor</h3>
+              </div>
+              <button
+                onClick={() => setIsNewDistributorOpen(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateDistributor} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Distributor Enterprise Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Royal Footwear Distributors"
+                  value={distName}
+                  onChange={(e) => setDistName(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Contact Person
+                  </label>
+                  <input
+                    type="text"
+                    value={distContact}
+                    onChange={(e) => setDistContact(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Mobile Number *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="+91 98250 99887"
+                    value={distMobile}
+                    onChange={(e) => setDistMobile(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    value={distCity}
+                    onChange={(e) => setDistCity(e.target.value)}
+                    placeholder="e.g. Surat"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    State
+                  </label>
+                  <input
+                    type="text"
+                    value={distState}
+                    onChange={(e) => setDistState(e.target.value)}
+                    placeholder="e.g. Gujarat"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  GSTIN
+                </label>
+                <input
+                  type="text"
+                  placeholder="24AAACT1234F1Z9"
+                  value={distGst}
+                  onChange={(e) => setDistGst(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Credit Period (Days)
+                  </label>
+                  <input
+                    type="number"
+                    value={distCreditDays}
+                    onChange={(e) => setDistCreditDays(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Credit Limit (Rs)
+                  </label>
+                  <input
+                    type="number"
+                    value={distCreditLimit}
+                    onChange={(e) => setDistCreditLimit(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsNewDistributorOpen(false)}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
+                >
+                  {submitting ? 'Onboarding...' : 'Onboard Distributor'}
                 </button>
               </div>
             </form>
