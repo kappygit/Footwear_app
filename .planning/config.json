@@ -1,0 +1,12 @@
+{
+  "workflow": {
+    "auto_commit": true,
+    "skip_research": false,
+    "skip_review": false,
+    "auto_fix": true
+  },
+  "project": {
+    "name": "Karishma Footwear ERP",
+    "created": "2026-11-17"
+  }
+}
