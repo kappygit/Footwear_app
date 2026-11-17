@@ -1,13 +1,14 @@
 # STATE: Karishma Footwear ERP
 
 ## Current Milestone
-Milestone 1: Core ERP Platform (Production Ready & Fully Operational)
+Milestone 2: Enterprise UX, Toast System, PWA & Client-Side Resiliency (100% OPERATIONAL)
 
 ## Progress Overview
 - **Backend (Frappe v15)**: 100% COMPLETE & VERIFIED (Phases 1-4)
 - **Frontend (React.js SPA + Tailwind v4 + Vite)**: 100% OPERATIONAL & COMPILED
 - **Operations & Hardware**: 100% OPERATIONAL (Barcode Printing, Hardware Wedge Listener, Automated Backups)
 - **Full Operational Suite**: 100% COMPLETE (Outward Dispatches, Vendor Returns, Printable GST Tax Invoices, Quotation-to-Invoice 1-Click Conversion)
+- **Enterprise UX & Client Resiliency**: 100% COMPLETE (Toast notification system, Frappe error parser, User Profile modal, PWA manifest)
 
 ## System Phase Matrix
 | Phase | Scope | Status | Completed |
@@ -19,10 +20,12 @@ Milestone 1: Core ERP Platform (Production Ready & Fully Operational)
 | **Phase 5: React Frontend SPA** | Modern React 19 + TypeScript + Vite + Tailwind v4 + Lucide Icons + Recharts + Frappe Session Auth | COMPLETED | 2026-11-17 |
 | **Phase 6: Hardware & Operations** | Barcode sticker label printing (JsBarcode), hardware wedge scanner hook (`useBarcodeScanner`), automated backups, start/stop scripts | COMPLETED | 2026-11-17 |
 | **Phase 7: Enterprise Operations** | Printable GST Tax Invoices (A4 print/PDF), Quotation Suite & 1-Click Invoice Converter, Outward Dispatches (FR-8), Vendor Returns (FR-5), Vendor Master, Distributor Onboarding | COMPLETED | 2026-11-17 |
+| **Phase 8 (Phase 11): Production Hardening** | Reports Hub with CSV export, Master Health Verification Suite (`scripts/verify_system_health.sh`), Systemd daemons, Nginx reverse proxy, Crontab nightly backups | COMPLETED | 2026-11-17 |
+| **Phase 9 (Milestone 2): UX & Resiliency** | Global Toast Notification System (`ToastContext.tsx`), Frappe error extraction interceptor (`client.ts`), User Profile & RBAC Modal (`UserProfileModal.tsx`), PWA manifest (`manifest.json`) | COMPLETED | 2026-11-17 |
 
 ## Frontend Live Workflows (`http://192.168.29.171:5173`)
 1. **Executive Dashboard (`/`)**: Real-time stock valuation, monthly sales, distributor receivables, active leads, Recharts cashflow trends, and top wholesale buyers.
-2. **Catalog & SKUs (`/catalog`)**: 500+ design models, variant matrix, search, "New Design" modal (multi-color/size generator), and "Print Barcode Sticker" modal (`BarcodeLabel.tsx`).
+2. **Catalog & SKUs (`/catalog`)**: 500+ design models, variant matrix, search, "New Design" modal (multi-color/size generator), "Print Barcode Sticker" modal (`BarcodeLabel.tsx`), and Toast feedback.
 3. **Multi-Godown Inventory (`/inventory`)**:
    - Tab 1: Live balances across Central, North, and South Godowns, hardware barcode scanner resolver (<10ms), and "Inter-Godown Transfer" modal with negative-stock prevention.
    - Tab 2: Outward Dispatches (`Distributor Dispatch` - FR-8) table and "New Outward Dispatch" modal with live godown stock validation and transporter details.
@@ -41,4 +44,5 @@ Milestone 1: Core ERP Platform (Production Ready & Fully Operational)
    - Tab 2: Immutable Distributor Financial Ledger audit trail.
    - Tab 3: Distributor Directory with "Onboard Wholesale Distributor" modal and 1-click WhatsApp payment reminders on overdue accounts.
 7. **CRM & Lead Funnel (`/crm`)**: 9 pipeline stages, "New Lead" registration, "Log Follow-up" scheduler dialog, WhatsApp direct messaging, and 1-Click conversion to registered Distributor.
-8. **Reports Hub (`/reports`)**: Direct access to Frappe Query Reports with Excel/PDF export.
+8. **Reports Hub (`/reports`)**: Live interactive report viewer for Distributor Ageing, Godown Valuation, and Lead Pipeline with 1-click CSV export and Frappe Query Report deep links.
+9. **Global Shell & Profile**: Floating Toast notifications for all transactional actions, live Frappe ping latency indicator, and User Profile & RBAC permission inspector modal.
