@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Footprints, Search, QrCode, Tag, CheckCircle2, Plus, X, Sparkles, Printer } from 'lucide-react';
+import { Footprints, Search, QrCode, Tag, CheckCircle2, Plus, X, Layers, Printer } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { BarcodeLabel } from '../../components/common/BarcodeLabel';
@@ -145,75 +145,100 @@ export const CatalogPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 max-w-[1550px] mx-auto">
+      {/* 1. Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Footwear Catalog & Variant Matrix
+          <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-tight">
+            Footwear Catalog & Matrix
           </h1>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
-            500+ designs, SKU generation (Design → Color → Size), and 12-digit barcodes
+          <p className="text-sm text-slate-500 font-normal mt-1">
+            500+ design master models, automated SKU matrix (Design → Color → Size), and Code128 barcodes.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsNewDesignOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold transition shadow-md shadow-amber-500/20 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Design</span>
-          </button>
-          <div className="relative w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+        <div className="flex items-center gap-3">
+          <div className="relative w-64 sm:w-72">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
             <input
               type="text"
               placeholder="Search SKU, color, barcode..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+              className="w-full h-10 pl-9 pr-4 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
             />
           </div>
+
+          <button
+            onClick={() => setIsNewDesignOpen(true)}
+            className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Design</span>
+          </button>
         </div>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-            <Footprints className="w-5 h-5" />
+      {/* 2. Summary KPI Cards on 8px grid with 24px padding */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Product Designs
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+              <Footprints className="w-4 h-4" />
+            </div>
           </div>
-          <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase">Product Designs</p>
-            <p className="text-xl font-black text-slate-900">{designs.length} Models</p>
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-            <Tag className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase">Active Variants (SKUs)</p>
-            <p className="text-xl font-black text-slate-900">{variants.length} SKUs</p>
+          <div className="mt-3">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {designs.length}
+            </span>
+            <span className="text-xs text-slate-400 font-medium ml-2">Active Models</span>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <QrCode className="w-5 h-5" />
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Active Variants (SKUs)
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+              <Tag className="w-4 h-4" />
+            </div>
           </div>
-          <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase">Barcoded Items</p>
-            <p className="text-xl font-black text-slate-900">{variants.filter((v) => v.barcode).length} / {variants.length}</p>
+          <div className="mt-3">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {variants.length}
+            </span>
+            <span className="text-xs text-slate-400 font-medium ml-2">Color × Size combinations</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Barcoded Items
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <QrCode className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {variants.filter((v) => v.barcode).length}
+            </span>
+            <span className="text-xs text-slate-400 font-medium ml-2">
+              / {variants.length} with GS1 12-digit Code128
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Variants Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800">
+      {/* 3. Variants Matrix Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-900">
             Product Variants Matrix ({filteredVariants.length})
           </h2>
           <span className="text-xs text-slate-500 font-medium">
@@ -224,71 +249,71 @@ export const CatalogPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4 font-bold">Item SKU</th>
-                <th className="py-3 px-4 font-bold">Variant Name</th>
-                <th className="py-3 px-4 font-bold">Color</th>
-                <th className="py-3 px-4 font-bold">Size</th>
-                <th className="py-3 px-4 font-bold">Barcode (Code128)</th>
-                <th className="py-3 px-4 font-bold text-right">Purchase Price</th>
-                <th className="py-3 px-4 font-bold text-right">Selling Price</th>
-                <th className="py-3 px-4 font-bold text-right">MRP</th>
-                <th className="py-3 px-4 font-bold text-center">Status</th>
+              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                <th className="py-3 px-6 font-semibold">Item SKU</th>
+                <th className="py-3 px-6 font-semibold">Variant Name</th>
+                <th className="py-3 px-6 font-semibold">Color</th>
+                <th className="py-3 px-6 font-semibold">Size</th>
+                <th className="py-3 px-6 font-semibold">Barcode</th>
+                <th className="py-3 px-6 font-semibold text-right">Purchase Price</th>
+                <th className="py-3 px-6 font-semibold text-right">Selling Price</th>
+                <th className="py-3 px-6 font-semibold text-right">MRP</th>
+                <th className="py-3 px-6 font-semibold text-center">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Loading footwear catalog from Frappe...
                   </td>
                 </tr>
               ) : filteredVariants.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     No matching variants found.
                   </td>
                 </tr>
               ) : (
                 filteredVariants.map((v) => (
-                  <tr key={v.name} className="hover:bg-slate-50/70 transition">
-                    <td className="py-3 px-4 font-bold text-slate-900">
+                  <tr key={v.name} className="hover:bg-slate-50/80 transition-colors duration-150">
+                    <td className="py-3.5 px-6 font-semibold text-slate-900 font-mono">
                       {v.item_code}
                     </td>
-                    <td className="py-3 px-4 text-slate-700 font-medium">
+                    <td className="py-3.5 px-6 text-slate-700 font-medium">
                       {v.variant_name}
                     </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-medium text-slate-700">
+                    <td className="py-3.5 px-6">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-[11px] font-medium text-slate-700 border border-slate-200">
                         {v.color}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-600 font-semibold">
+                    <td className="py-3.5 px-6 text-slate-800 font-semibold">
                       Size {v.size}
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-slate-800">
+                    <td className="py-3.5 px-6 font-mono text-[11px] text-slate-800">
                       <button
                         onClick={() => setPrintingVariant(v)}
                         title="Click to Print Barcode Sticker Label"
-                        className="bg-slate-100 hover:bg-amber-100 hover:border-amber-300 px-2 py-0.5 rounded border border-slate-200 flex items-center gap-1.5 w-fit cursor-pointer transition"
+                        className="bg-white hover:bg-slate-50 px-2.5 py-1 rounded-[8px] border border-slate-200 flex items-center gap-1.5 w-fit cursor-pointer transition-all duration-150 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                       >
-                        <QrCode className="w-3 h-3 text-slate-500" />
-                        <span>{v.barcode}</span>
-                        <Printer className="w-3 h-3 text-slate-400 ml-1" />
+                        <QrCode className="w-3.5 h-3.5 text-slate-500" />
+                        <span className="tabular-nums">{v.barcode}</span>
+                        <Printer className="w-3.5 h-3.5 text-slate-400 ml-1" />
                       </button>
                     </td>
-                    <td className="py-3 px-4 text-right text-slate-600">
-                      Rs {Number(v.purchase_price || 0).toFixed(2)}
+                    <td className="py-3.5 px-6 text-right text-slate-600 tabular-nums">
+                      ₹{Number(v.purchase_price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-amber-700">
-                      Rs {Number(v.selling_price || 0).toFixed(2)}
+                    <td className="py-3.5 px-6 text-right font-semibold text-slate-900 tabular-nums">
+                      ₹{Number(v.selling_price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
-                    <td className="py-3 px-4 text-right text-slate-600">
-                      Rs {Number(v.mrp || 0).toFixed(2)}
+                    <td className="py-3.5 px-6 text-right text-slate-500 tabular-nums">
+                      ₹{Number(v.mrp || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
-                    <td className="py-3 px-4 text-center">
-                      <span className="inline-flex items-center gap-1 text-emerald-600 font-medium text-[11px]">
-                        <CheckCircle2 className="w-3 h-3" /> Active
+                    <td className="py-3.5 px-6 text-center">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Active
                       </span>
                     </td>
                   </tr>
@@ -301,27 +326,30 @@ export const CatalogPage: React.FC = () => {
 
       {/* MODAL: NEW PRODUCT DESIGN */}
       {isNewDesignOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4" />
+        <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-[10px] bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                  <Layers className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-slate-900 text-base">Create Product Design & Auto-SKUs</h3>
+                <div>
+                  <h3 className="font-semibold text-slate-900 text-sm">Create Product Design</h3>
+                  <p className="text-[11px] text-slate-500">Auto-generates Color × Size SKUs and barcodes</p>
+                </div>
               </div>
               <button
                 onClick={() => setIsNewDesignOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleCreateDesign} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Design Name / Model *
                   </label>
                   <input
@@ -330,30 +358,34 @@ export const CatalogPage: React.FC = () => {
                     placeholder="e.g. KF-102 Sport Sandal"
                     value={designName}
                     onChange={(e) => setDesignName(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Category
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Category *
                   </label>
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full h-9 px-3 py-1.5 text-xs text-slate-900 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none bg-white font-medium cursor-pointer shadow-xs"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
-                    {categories.map((c) => (
-                      <option key={c.name} value={c.name}>
-                        {c.category_name || c.name}
-                      </option>
-                    ))}
+                    {categories.length === 0 ? (
+                      <option value="Men Casual">Men Casual</option>
+                    ) : (
+                      categories.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.category_name || c.name}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
 
               {/* Multi-Color Selection */}
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Available Colors ({selectedColors.length} selected)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -365,10 +397,10 @@ export const CatalogPage: React.FC = () => {
                         type="button"
                         key={c.name}
                         onClick={() => toggleColor(colorVal)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+                        className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-all duration-150 cursor-pointer border ${
                           isSelected
-                            ? 'bg-amber-500 border-amber-600 text-slate-950 shadow-xs'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                       >
                         {colorVal}
@@ -380,7 +412,7 @@ export const CatalogPage: React.FC = () => {
 
               {/* Multi-Size Selection */}
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Available Sizes ({selectedSizes.length} selected)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -392,10 +424,10 @@ export const CatalogPage: React.FC = () => {
                         type="button"
                         key={s.name}
                         onClick={() => toggleSize(sizeVal)}
-                        className={`w-9 h-8 rounded-lg text-xs font-bold transition cursor-pointer border flex items-center justify-center ${
+                        className={`w-9 h-9 rounded-[8px] text-xs font-semibold transition-all duration-150 cursor-pointer border flex items-center justify-center ${
                           isSelected
-                            ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                       >
                         {sizeVal}
@@ -408,65 +440,66 @@ export const CatalogPage: React.FC = () => {
               {/* Pricing Matrix */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Purchase (Rs)
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Purchase Price (₹)
                   </label>
                   <input
                     type="number"
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Selling (Rs)
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Wholesale Price (₹)
                   </label>
                   <input
                     type="number"
                     value={sellingPrice}
                     onChange={(e) => setSellingPrice(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none font-bold text-amber-700"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-indigo-700 font-semibold tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    MRP (Rs)
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    MRP (₹)
                   </label>
                   <input
                     type="number"
                     value={mrp}
                     onChange={(e) => setMrp(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
               </div>
 
               {/* Expected Variant Count Note */}
-              <div className="bg-amber-50 p-3 rounded-xl border border-amber-200 text-xs text-amber-900">
-                Will auto-generate <b>{selectedColors.length * selectedSizes.length} SKU variants</b> with 12-digit barcodes starting with <code>890...</code>.
+              <div className="bg-slate-50 p-3 rounded-[10px] border border-slate-200 text-xs text-slate-600">
+                Will auto-generate <span className="font-semibold text-slate-900">{selectedColors.length * selectedSizes.length} SKU variants</span> with standard GS1 12-digit barcodes starting with <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">890...</code>.
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+              <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsNewDesignOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                  className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl shadow-sm transition disabled:opacity-50 cursor-pointer"
+                  className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 disabled:opacity-50 cursor-pointer flex items-center gap-2"
                 >
-                  {submitting ? 'Generating...' : 'Create & Generate Variants'}
+                  {submitting ? 'Generating SKUs...' : 'Create & Generate Variants'}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
       {/* MODAL: PRINT BARCODE LABEL */}
       {printingVariant && (
         <BarcodeLabel

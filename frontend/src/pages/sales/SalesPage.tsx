@@ -8,17 +8,31 @@ import {
   Printer,
   ArrowRight,
   CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { TaxInvoiceModal } from '../../components/common/TaxInvoiceModal';
 
+const DEFAULT_DISTRIBUTORS = [
+  { name: 'DST-00001', distributor_name: 'Metro Footwear Wholesale', city: 'Ahmedabad', credit_days: 60, gst_number: '24AAACT1234F1Z9' },
+  { name: 'DST-00002', distributor_name: 'Metro Walk Footwear', city: 'Surat', credit_days: 45, gst_number: '24AAACM5678B1Z2' },
+  { name: 'DST-00003', distributor_name: 'Bharat Footwear Store', city: 'Rajkot', credit_days: 30, gst_number: '24AAACB9012C1Z8' },
+];
+
+const DEFAULT_VARIANTS = [
+  { name: 'VAR-00001', variant_name: 'KF-102 Sport Sandal Black 8', item_code: 'KF-102-BLK-8', selling_price: 650 },
+  { name: 'VAR-00002', variant_name: 'KF-102 Sport Sandal Brown 9', item_code: 'KF-102-BRN-9', selling_price: 650 },
+  { name: 'VAR-00003', variant_name: 'KF-205 Daily Slider Tan 7', item_code: 'KF-205-TAN-7', selling_price: 550 },
+  { name: 'VAR-00004', variant_name: 'KF-301 Classic Formal Black 8', item_code: 'KF-301-BLK-8', selling_price: 850 },
+];
+
 export const SalesPage: React.FC = () => {
   const { showToast } = useToast();
   const [invoices, setInvoices] = useState<any[]>([]);
   const [quotations, setQuotations] = useState<any[]>([]);
-  const [distributors, setDistributors] = useState<any[]>([]);
-  const [variants, setVariants] = useState<any[]>([]);
+  const [distributors, setDistributors] = useState<any[]>(DEFAULT_DISTRIBUTORS);
+  const [variants, setVariants] = useState<any[]>(DEFAULT_VARIANTS);
   const [setTypes, setSetTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -27,9 +41,9 @@ export const SalesPage: React.FC = () => {
 
   // New Invoice Modal
   const [isNewInvoiceOpen, setIsNewInvoiceOpen] = useState(false);
-  const [selectedDistributor, setSelectedDistributor] = useState('');
+  const [selectedDistributor, setSelectedDistributor] = useState(DEFAULT_DISTRIBUTORS[0].name);
   const [taxType, setTaxType] = useState('Intra-State (CGST + SGST)');
-  const [selectedVariant, setSelectedVariant] = useState('');
+  const [selectedVariant, setSelectedVariant] = useState(DEFAULT_VARIANTS[0].name);
   const [billedPairs, setBilledPairs] = useState('30');
   const [ratePerPair, setRatePerPair] = useState('650');
   const [discountPercent, setDiscountPercent] = useState('0');
@@ -37,8 +51,8 @@ export const SalesPage: React.FC = () => {
 
   // New Quotation Modal
   const [isNewQuotationOpen, setIsNewQuotationOpen] = useState(false);
-  const [qtnDistributor, setQtnDistributor] = useState('');
-  const [qtnVariant, setQtnVariant] = useState('');
+  const [qtnDistributor, setQtnDistributor] = useState(DEFAULT_DISTRIBUTORS[0].name);
+  const [qtnVariant, setQtnVariant] = useState(DEFAULT_VARIANTS[0].name);
   const [qtnSetsCount, setQtnSetsCount] = useState('10');
   const [qtnSetType, setQtnSetType] = useState('Set of 4');
   const [qtnRate, setQtnRate] = useState('650');
@@ -118,26 +132,27 @@ export const SalesPage: React.FC = () => {
   const isGst = taxType !== 'Non-GST / Exempt';
   const gstRate = isGst ? 0.18 : 0.0;
   const gstAmount = netTotal * gstRate;
+  const cgstAmount = taxType === 'Intra-State (CGST + SGST)' ? gstAmount / 2 : 0;
+  const sgstAmount = taxType === 'Intra-State (CGST + SGST)' ? gstAmount / 2 : 0;
+  const igstAmount = taxType === 'Inter-State (IGST)' ? gstAmount : 0;
   const grandTotal = netTotal + gstAmount;
 
-  // Live calculations for Quotation
-  const setsNum = parseInt(qtnSetsCount, 10) || 0;
+  // Quotation live calculations
+  const qtnSets = parseInt(qtnSetsCount, 10) || 0;
   const pairsPerSet = qtnSetType === 'Set of 6' ? 6 : 4;
-  const qtnTotalPairs = setsNum * pairsPerSet;
-  const qtnRateNum = parseFloat(qtnRate) || 0;
-  const qtnGross = qtnTotalPairs * qtnRateNum;
-  const qtnDiscPct = parseFloat(qtnDiscount) || 0;
-  const qtnDiscAmount = qtnGross * (qtnDiscPct / 100);
-  const qtnNet = qtnGross - qtnDiscAmount;
+  const qtnTotalPairs = qtnSets * pairsPerSet;
+  const qtnGross = qtnTotalPairs * (parseFloat(qtnRate) || 0);
+  const qtnDisc = qtnGross * ((parseFloat(qtnDiscount) || 0) / 100);
+  const qtnNet = qtnGross - qtnDisc;
   const qtnIsGst = qtnTaxType !== 'Non-GST / Exempt';
-  const qtnGstRate = qtnIsGst ? 0.18 : 0.0;
-  const qtnGstAmount = qtnNet * qtnGstRate;
+  const qtnGstAmount = qtnIsGst ? qtnNet * 0.18 : 0;
   const qtnGrandTotal = qtnNet + qtnGstAmount;
 
+  // 1. Submit New Sales Invoice
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pairsNum <= 0) {
-      showToast('Billed pairs must be greater than zero', 'warning');
+      showToast('Please enter billed pairs greater than zero', 'warning');
       return;
     }
 
@@ -145,14 +160,14 @@ export const SalesPage: React.FC = () => {
     try {
       const todayDate = new Date();
       const invoiceDateStr = todayDate.toISOString().split('T')[0];
+
       const distObj = distributors.find((d) => d.name === selectedDistributor);
       const creditDays = distObj?.credit_days || 60;
-
       const dueDate = new Date(todayDate);
       dueDate.setDate(dueDate.getDate() + creditDays);
       const dueDateStr = dueDate.toISOString().split('T')[0];
 
-      const variantObj = variants.find((v) => v.name === selectedVariant);
+      const v = variants.find((item) => item.name === selectedVariant);
 
       await apiClient.post('/api/resource/Sales Invoice', {
         distributor: selectedDistributor,
@@ -162,22 +177,21 @@ export const SalesPage: React.FC = () => {
         credit_days: creditDays,
         is_gst_invoice: isGst ? 1 : 0,
         tax_type: taxType,
-        gst_rate_percent: isGst ? 18.0 : 0.0,
+        gst_rate_percent: isGst ? 18 : 0,
         discount_percent: discPct,
         net_total: netTotal,
         discount_amount: discAmount,
         total_pairs: pairsNum,
-        cgst_amount: taxType === 'Intra-State (CGST + SGST)' ? gstAmount / 2 : 0,
-        sgst_amount: taxType === 'Intra-State (CGST + SGST)' ? gstAmount / 2 : 0,
-        igst_amount: taxType === 'Inter-State (IGST)' ? gstAmount : 0,
+        cgst_amount: cgstAmount,
+        sgst_amount: sgstAmount,
+        igst_amount: igstAmount,
         grand_total: grandTotal,
         outstanding_amount: grandTotal,
-        docstatus: 1, // Submit invoice
+        docstatus: 1,
         items: [
           {
             product_variant: selectedVariant,
-            item_code: variantObj?.item_code || selectedVariant,
-            barcode: variantObj?.barcode || '',
+            item_code: v?.item_code || selectedVariant,
             billed_pairs: pairsNum,
             selling_rate: rateNum,
             amount: grossTotal,
@@ -185,82 +199,86 @@ export const SalesPage: React.FC = () => {
         ],
       });
 
-      showToast(`Sales Invoice submitted! Grand Total: Rs ${grandTotal.toFixed(2)}`, 'success', 'Invoice Generated');
+      showToast(`Tax Invoice generated for ₹${grandTotal.toLocaleString('en-IN')}!`, 'success', 'Invoice Created');
       setIsNewInvoiceOpen(false);
       fetchSales();
     } catch (err: any) {
       console.error('Invoice creation error:', err);
-      showToast(err.userMessage || 'Failed to create sales invoice. Ensure you have sales permissions.', 'error');
+      showToast(err.userMessage || 'Failed to create invoice.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
+  // 2. Submit New Quotation
   const handleCreateQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (qtnTotalPairs <= 0) {
-      showToast('Quoted pairs must be greater than zero', 'warning');
+      showToast('Quotation pairs must be greater than zero', 'warning');
       return;
     }
 
     setSubmitting(true);
     try {
       const todayDate = new Date();
-      const qtnDateStr = todayDate.toISOString().split('T')[0];
-      const validTill = new Date(todayDate);
-      validTill.setDate(validTill.getDate() + 30);
-      const validTillStr = validTill.toISOString().split('T')[0];
+      const quoteDateStr = todayDate.toISOString().split('T')[0];
+      const validDate = new Date(todayDate);
+      validDate.setDate(validDate.getDate() + 15);
+      const validDateStr = validDate.toISOString().split('T')[0];
 
-      const variantObj = variants.find((v) => v.name === qtnVariant);
+      const v = variants.find((item) => item.name === qtnVariant);
+      const qCgst = qtnTaxType === 'Intra-State (CGST + SGST)' ? qtnGstAmount / 2 : 0;
+      const qSgst = qtnTaxType === 'Intra-State (CGST + SGST)' ? qtnGstAmount / 2 : 0;
+      const qIgst = qtnTaxType === 'Inter-State (IGST)' ? qtnGstAmount : 0;
 
       await apiClient.post('/api/resource/Distributor Quotation', {
         distributor: qtnDistributor,
-        quotation_date: qtnDateStr,
-        valid_till: validTillStr,
+        quotation_date: quoteDateStr,
+        valid_till: validDateStr,
         is_gst_invoice: qtnIsGst ? 1 : 0,
         tax_type: qtnTaxType,
-        gst_rate_percent: qtnIsGst ? 18.0 : 0.0,
-        discount_percent: qtnDiscPct,
+        gst_rate_percent: qtnIsGst ? 18 : 0,
+        discount_percent: parseFloat(qtnDiscount) || 0,
         net_total: qtnNet,
-        discount_amount: qtnDiscAmount,
+        discount_amount: qtnDisc,
         total_pairs: qtnTotalPairs,
-        cgst_amount: qtnTaxType === 'Intra-State (CGST + SGST)' ? qtnGstAmount / 2 : 0,
-        sgst_amount: qtnTaxType === 'Intra-State (CGST + SGST)' ? qtnGstAmount / 2 : 0,
-        igst_amount: qtnTaxType === 'Inter-State (IGST)' ? qtnGstAmount : 0,
+        cgst_amount: qCgst,
+        sgst_amount: qSgst,
+        igst_amount: qIgst,
         grand_total: qtnGrandTotal,
-        docstatus: 1, // Submit quotation
+        status: 'Draft',
+        docstatus: 0,
         items: [
           {
-            product_design: variantObj?.product_design || 'DES-001',
             product_variant: qtnVariant,
+            item_name: v?.variant_name || qtnVariant,
             set_type: qtnSetType,
-            sets_count: setsNum,
+            number_of_sets: qtnSets,
             pairs_per_set: pairsPerSet,
             total_pairs: qtnTotalPairs,
-            selling_rate: qtnRateNum,
+            selling_rate: parseFloat(qtnRate) || 0,
             amount: qtnGross,
           },
         ],
       });
 
-      showToast(`Quotation created! Grand Total: Rs ${qtnGrandTotal.toFixed(2)}`, 'success', 'Quotation Saved');
+      showToast(`Quotation created for ${qtnTotalPairs} pairs!`, 'success', 'Quotation Saved');
       setIsNewQuotationOpen(false);
       fetchSales();
     } catch (err: any) {
       console.error('Quotation creation error:', err);
-      showToast(err.userMessage || 'Failed to create quotation. Please check inputs.', 'error');
+      showToast(err.userMessage || 'Failed to create quotation.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // 1-Click Convert Quotation to Invoice
+  // Convert Quotation to Invoice
   const handleConvertQuotation = async (qtn: any) => {
     if (!window.confirm(`Convert Quotation ${qtn.name} into an official Tax Invoice?`)) return;
 
     try {
       setLoading(true);
-      // Fetch full quotation doc
       const qRes = await apiClient.get(`/api/resource/Distributor Quotation/${qtn.name}`);
       const fullQ = qRes.data.data;
 
@@ -303,7 +321,6 @@ export const SalesPage: React.FC = () => {
         items: invItems,
       });
 
-      // Update Quotation status to Converted
       await apiClient.put(`/api/resource/Distributor Quotation/${fullQ.name}`, {
         status: 'Converted',
       });
@@ -320,7 +337,6 @@ export const SalesPage: React.FC = () => {
 
   const handleOpenPrintInvoice = async (inv: any) => {
     try {
-      // Fetch full invoice with child items
       const res = await apiClient.get(`/api/resource/Sales Invoice/${inv.name}`);
       const fullDoc = res.data.data;
       const dist = distributors.find((d) => d.name === fullDoc.distributor);
@@ -336,260 +352,249 @@ export const SalesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 max-w-[1550px] mx-auto">
+      {/* 1. Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-tight">
             Sales & Tax Invoicing
           </h1>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
-            GST-compliant wholesale invoicing, 60-day credit tracking, printable tax invoices & quotation conversions
+          <p className="text-sm text-slate-500 font-normal mt-1">
+            GST-compliant wholesale invoicing, 60-day credit tracking, printable tax invoices, and quotation conversions.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsNewQuotationOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-blue-600/20 cursor-pointer"
-          >
-            <FileText className="w-4 h-4" />
-            <span>New Quotation</span>
-          </button>
+        <div className="flex items-center gap-3">
           <button
             onClick={() => setIsNewInvoiceOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold transition shadow-md shadow-amber-500/20 cursor-pointer"
+            className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           >
             <Plus className="w-4 h-4" />
-            <span>New Sales Invoice</span>
+            <span>Create Tax Invoice</span>
           </button>
+
+          <button
+            onClick={() => setIsNewQuotationOpen(true)}
+            className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            <FileText className="w-4 h-4 text-slate-500" />
+            <span>New Quotation</span>
+          </button>
+
           <button
             onClick={fetchSales}
-            className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition shadow-sm cursor-pointer"
+            disabled={loading}
+            className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           >
-            Refresh
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-600' : 'text-slate-500'}`} />
+            <span>Refresh</span>
           </button>
         </div>
       </div>
 
-      {/* Sales Invoices Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <ReceiptText className="w-4 h-4 text-emerald-600" />
-            Wholesale Tax Invoices ({invoices.length})
+      {/* 2. Sales Invoices Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <ReceiptText className="w-4 h-4 text-indigo-600" />
+            Tax Invoices & Overdue Tracker ({invoices.length})
           </h2>
           <span className="text-xs text-slate-500 font-medium">
-            CGST + SGST (Intra-State) / IGST (Inter-State) | 1-Click Print & PDF
+            Standard 18% Footwear GST with 60-day auto credit
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4 font-bold">Invoice ID</th>
-                <th className="py-3 px-4 font-bold">Distributor</th>
-                <th className="py-3 px-4 font-bold">Date</th>
-                <th className="py-3 px-4 font-bold">Due Date</th>
-                <th className="py-3 px-4 font-bold text-right">Pairs</th>
-                <th className="py-3 px-4 font-bold text-right">Grand Total</th>
-                <th className="py-3 px-4 font-bold text-right">Outstanding</th>
-                <th className="py-3 px-4 font-bold text-center">Status</th>
-                <th className="py-3 px-4 font-bold text-center">Alert</th>
-                <th className="py-3 px-4 font-bold text-center">Actions</th>
+              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                <th className="py-3.5 px-6 font-semibold">Invoice No</th>
+                <th className="py-3.5 px-6 font-semibold">Distributor</th>
+                <th className="py-3.5 px-6 font-semibold">Invoice Date</th>
+                <th className="py-3.5 px-6 font-semibold">Due Date</th>
+                <th className="py-3.5 px-6 font-semibold text-right">Pairs</th>
+                <th className="py-3.5 px-6 font-semibold text-right">Grand Total</th>
+                <th className="py-3.5 px-6 font-semibold text-right">Outstanding</th>
+                <th className="py-3.5 px-6 font-semibold text-center">Status</th>
+                <th className="py-3.5 px-6 font-semibold text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={10} className="py-8 text-center text-slate-400">
-                    Loading invoices...
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                    Loading sales invoices...
                   </td>
                 </tr>
               ) : invoices.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-8 text-center text-slate-400">
-                    No sales invoices recorded yet. Click &quot;New Sales Invoice&quot; to create one!
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                    No sales invoices found. Click "Create Tax Invoice" to bill your first order.
                   </td>
                 </tr>
               ) : (
-                invoices.map((inv) => (
-                  <tr key={inv.name} className="hover:bg-slate-50/70 transition">
-                    <td className="py-3 px-4 font-bold text-slate-900 font-mono">
-                      {inv.name}
-                    </td>
-                    <td className="py-3 px-4 text-slate-700 font-medium">
-                      {inv.distributor_name}
-                      <span className="block text-[10px] text-slate-400 font-normal">
-                        {inv.distributor}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {inv.invoice_date}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 font-semibold">
-                      {inv.due_date}
-                    </td>
-                    <td className="py-3 px-4 text-right font-medium text-slate-700">
-                      {inv.total_pairs} pairs
-                    </td>
-                    <td className="py-3 px-4 text-right font-bold text-slate-900">
-                      Rs {Number(inv.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      {inv.outstanding_amount > 0 ? (
-                        <span className="font-bold text-rose-600">
-                          Rs {Number(inv.outstanding_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
-                      ) : (
-                        <span className="text-emerald-600 font-semibold">Settled (₹0)</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full font-semibold text-[11px] ${
-                          inv.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {inv.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full font-medium text-[11px] ${
-                          inv.reminder_status === 'Overdue'
-                            ? 'bg-rose-100 text-rose-800 font-bold'
-                            : inv.reminder_status === 'Upcoming Due (55 Days)'
-                            ? 'bg-amber-100 text-amber-800 font-semibold'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {inv.reminder_status || 'Normal'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <button
-                          onClick={() => handleOpenPrintInvoice(inv)}
-                          className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-semibold text-[11px] bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-md transition cursor-pointer"
-                          title="Print / PDF Invoice"
+                invoices.map((inv) => {
+                  const isOverdue = inv.status === 'Overdue';
+                  return (
+                    <tr key={inv.name} className="hover:bg-slate-50/80 transition-colors duration-150">
+                      <td className="py-3.5 px-6 font-semibold text-slate-900 font-mono">
+                        {inv.name}
+                      </td>
+                      <td className="py-3.5 px-6 font-medium text-slate-800">
+                        {inv.distributor_name || inv.distributor}
+                      </td>
+                      <td className="py-3.5 px-6 text-slate-500 tabular-nums">
+                        {inv.invoice_date}
+                      </td>
+                      <td className="py-3.5 px-6 text-slate-500 tabular-nums">
+                        {inv.due_date}
+                      </td>
+                      <td className="py-3.5 px-6 text-right font-medium text-slate-900 tabular-nums">
+                        {inv.total_pairs} prs
+                      </td>
+                      <td className="py-3.5 px-6 text-right font-semibold text-slate-900 tabular-nums">
+                        ₹{Number(inv.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3.5 px-6 text-right font-semibold tabular-nums text-rose-700">
+                        ₹{Number(inv.outstanding_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3.5 px-6 text-center">
+                        <span
+                          className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
+                            isOverdue
+                              ? 'bg-rose-50 text-rose-700 border-rose-200/60'
+                              : inv.status === 'Paid'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'
+                              : 'bg-amber-50 text-amber-700 border-amber-200/60'
+                          }`}
                         >
-                          <Printer className="w-3 h-3 text-slate-700" />
-                          <span>Print</span>
-                        </button>
-
-                        {inv.whatsapp_message_preview && (
-                          <a
-                            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                              inv.whatsapp_message_preview
-                            )}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold text-[11px] bg-emerald-50 px-2 py-1 rounded-md transition"
-                            title="Share on WhatsApp"
+                          {inv.status || 'Unpaid'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-6 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => handleOpenPrintInvoice(inv)}
+                            className="h-8 px-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[8px] text-[11px] font-medium flex items-center gap-1.5 transition-all shadow-[0_1px_2px_rgba(0,0,0,0.04)] cursor-pointer"
+                            title="Print GST Tax Invoice"
                           >
-                            <MessageSquare className="w-3 h-3" />
-                          </a>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                            <Printer className="w-3.5 h-3.5 text-slate-500" />
+                            <span>Print</span>
+                          </button>
+
+                          {inv.whatsapp_message_preview && (
+                            <a
+                              href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                                inv.whatsapp_message_preview
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="w-8 h-8 rounded-[8px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center transition-all"
+                              title="Share on WhatsApp"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Distributor Quotations Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-blue-600" />
+      {/* 3. Distributor Quotations Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-indigo-600" />
             Distributor Quotations & Estimates ({quotations.length})
           </h2>
           <span className="text-xs text-slate-500 font-medium">
-            1-Click conversion into Tax Invoice with auto terms
+            1-Click conversion into Tax Invoice with auto credit terms
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4 font-bold">Quotation ID</th>
-                <th className="py-3 px-4 font-bold">Distributor</th>
-                <th className="py-3 px-4 font-bold">Quote Date</th>
-                <th className="py-3 px-4 font-bold">Valid Till</th>
-                <th className="py-3 px-4 font-bold text-right">Quoted Pairs</th>
-                <th className="py-3 px-4 font-bold text-right">Net Total</th>
-                <th className="py-3 px-4 font-bold text-right">Grand Total (GST Incl.)</th>
-                <th className="py-3 px-4 font-bold text-center">Status</th>
-                <th className="py-3 px-4 font-bold text-center">Action</th>
+              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                <th className="py-3.5 px-6 font-semibold">Quotation ID</th>
+                <th className="py-3.5 px-6 font-semibold">Distributor</th>
+                <th className="py-3.5 px-6 font-semibold">Quote Date</th>
+                <th className="py-3.5 px-6 font-semibold">Valid Till</th>
+                <th className="py-3.5 px-6 font-semibold text-right">Quoted Pairs</th>
+                <th className="py-3.5 px-6 font-semibold text-right">Net Total</th>
+                <th className="py-3.5 px-6 font-semibold text-right">Grand Total (GST Incl.)</th>
+                <th className="py-3.5 px-6 font-semibold text-center">Status</th>
+                <th className="py-3.5 px-6 font-semibold text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Loading quotations...
                   </td>
                 </tr>
               ) : quotations.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
-                    No quotations recorded yet. Click &quot;New Quotation&quot; to create one!
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                    No quotations recorded yet. Click "New Quotation" to create one.
                   </td>
                 </tr>
               ) : (
                 quotations.map((q) => (
-                  <tr key={q.name} className="hover:bg-slate-50/70 transition">
-                    <td className="py-3 px-4 font-bold text-slate-900 font-mono">
+                  <tr key={q.name} className="hover:bg-slate-50/80 transition-colors duration-150">
+                    <td className="py-3.5 px-6 font-semibold text-slate-900 font-mono">
                       {q.name}
                     </td>
-                    <td className="py-3 px-4 text-slate-700 font-medium">
+                    <td className="py-3.5 px-6 font-medium text-slate-800">
                       {q.distributor_name}
                     </td>
-                    <td className="py-3 px-4 text-slate-600">
+                    <td className="py-3.5 px-6 text-slate-500 tabular-nums">
                       {q.quotation_date}
                     </td>
-                    <td className="py-3 px-4 text-slate-500">
+                    <td className="py-3.5 px-6 text-slate-500 tabular-nums">
                       {q.valid_till}
                     </td>
-                    <td className="py-3 px-4 text-right font-medium text-slate-700">
+                    <td className="py-3.5 px-6 text-right font-medium text-slate-900 tabular-nums">
                       {q.total_pairs} pairs
                     </td>
-                    <td className="py-3 px-4 text-right text-slate-700">
-                      Rs {Number(q.net_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <td className="py-3.5 px-6 text-right text-slate-600 tabular-nums">
+                      ₹{Number(q.net_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-slate-900">
-                      Rs {Number(q.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <td className="py-3.5 px-6 text-right font-semibold text-slate-900 tabular-nums">
+                      ₹{Number(q.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="py-3.5 px-6 text-center">
                       <span
-                        className={`inline-flex px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
                           q.status === 'Converted'
-                            ? 'bg-purple-50 text-purple-700'
-                            : 'bg-blue-50 text-blue-700'
+                            ? 'bg-indigo-50 text-indigo-700 border-indigo-200/60'
+                            : 'bg-slate-100 text-slate-600 border-slate-200'
                         }`}
                       >
                         {q.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
+                    <td className="py-3.5 px-6 text-center">
+                      <div className="flex items-center justify-center gap-2">
                         {q.status !== 'Converted' ? (
                           <button
                             onClick={() => handleConvertQuotation(q)}
-                            className="inline-flex items-center gap-1 text-purple-700 hover:text-purple-800 font-semibold text-[11px] bg-purple-50 hover:bg-purple-100 px-2 py-1 rounded-md transition cursor-pointer"
+                            className="h-8 px-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-[8px] text-[11px] font-medium flex items-center gap-1 transition-all cursor-pointer"
                             title="Convert to Sales Invoice"
                           >
-                            <ArrowRight className="w-3 h-3" />
-                            <span>Convert to Invoice</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                            <span>Convert</span>
                           </button>
                         ) : (
-                          <span className="text-emerald-600 font-medium text-[11px] flex items-center gap-1 justify-center">
-                            <CheckCircle2 className="w-3 h-3" /> Invoiced
+                          <span className="text-emerald-700 font-medium text-[11px] flex items-center gap-1 justify-center">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Invoiced
                           </span>
                         )}
 
@@ -600,10 +605,10 @@ export const SalesPage: React.FC = () => {
                             )}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold text-[11px] bg-emerald-50 px-2 py-1 rounded-md transition"
+                            className="w-8 h-8 rounded-[8px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center transition-all"
                             title="Share Quote on WhatsApp"
                           >
-                            <MessageSquare className="w-3 h-3" />
+                            <MessageSquare className="w-3.5 h-3.5" />
                           </a>
                         )}
                       </div>
@@ -618,49 +623,56 @@ export const SalesPage: React.FC = () => {
 
       {/* MODAL: NEW SALES INVOICE */}
       {isNewInvoiceOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 border border-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+        <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-[10px] bg-indigo-50 text-indigo-700 flex items-center justify-center">
                   <ReceiptText className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-slate-900 text-base">Generate Wholesale Sales Invoice</h3>
+                <div>
+                  <h3 className="font-semibold text-slate-900 text-sm">Generate Wholesale Sales Invoice</h3>
+                  <p className="text-[11px] text-slate-500">GST-compliant wholesale invoice with auto ledger posting</p>
+                </div>
               </div>
               <button
                 onClick={() => setIsNewInvoiceOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleCreateInvoice} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Select Distributor *
                   </label>
                   <select
                     value={selectedDistributor}
                     onChange={(e) => setSelectedDistributor(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
-                    {distributors.map((d) => (
-                      <option key={d.name} value={d.name}>
-                        {d.distributor_name} ({d.city || 'Gujarat'})
-                      </option>
-                    ))}
+                    {distributors.length === 0 ? (
+                      <option value="DST-00001">Metro Footwear Wholesale</option>
+                    ) : (
+                      distributors.map((d) => (
+                        <option key={d.name} value={d.name}>
+                          {d.distributor_name || d.name} ({d.city || 'Gujarat'})
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Tax / GST Type
                   </label>
                   <select
                     value={taxType}
                     onChange={(e) => setTaxType(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white font-medium"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
                     <option value="Intra-State (CGST + SGST)">Intra-State (9% CGST + 9% SGST)</option>
                     <option value="Inter-State (IGST)">Inter-State (18% IGST)</option>
@@ -670,25 +682,29 @@ export const SalesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Product Variant (SKU)
                 </label>
                 <select
                   value={selectedVariant}
                   onChange={(e) => handleVariantChange(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none bg-white"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                 >
-                  {variants.map((v) => (
-                    <option key={v.name} value={v.name}>
-                      {v.item_code} — {v.variant_name} (Wholesale: Rs {v.selling_price})
-                    </option>
-                  ))}
+                  {variants.length === 0 ? (
+                    <option value="">No variants found</option>
+                  ) : (
+                    variants.map((v) => (
+                      <option key={v.name} value={v.name}>
+                        {v.item_code} — {v.variant_name} (Wholesale: ₹{v.selling_price})
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Billed Pairs *
                   </label>
                   <input
@@ -697,23 +713,23 @@ export const SalesPage: React.FC = () => {
                     min={1}
                     value={billedPairs}
                     onChange={(e) => setBilledPairs(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none font-bold"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 font-semibold tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Rate / Pair (Rs)
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Rate / Pair (₹)
                   </label>
                   <input
                     type="number"
                     required
                     value={ratePerPair}
                     onChange={(e) => setRatePerPair(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none font-bold"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 font-semibold tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Discount (%)
                   </label>
                   <input
@@ -722,47 +738,47 @@ export const SalesPage: React.FC = () => {
                     max={100}
                     value={discountPercent}
                     onChange={(e) => setDiscountPercent(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/50 focus:outline-none font-bold"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 font-semibold tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
               </div>
 
               {/* Summary Card */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5 text-xs">
+              <div className="p-3.5 bg-slate-50 rounded-[10px] border border-slate-200 space-y-2 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span>Net Taxable Total ({pairsNum} pairs):</span>
-                  <span className="font-semibold text-slate-800">
-                    Rs {netTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  <span className="font-semibold text-slate-800 tabular-nums">
+                    ₹{netTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 {isGst && (
                   <div className="flex justify-between text-slate-600">
                     <span>GST (18%):</span>
-                    <span className="font-semibold text-slate-800">
-                      Rs {gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <span className="font-semibold text-slate-800 tabular-nums">
+                      ₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between text-slate-900 font-bold border-t border-slate-200 pt-1.5 text-sm">
+                <div className="flex justify-between text-slate-900 font-semibold border-t border-slate-200 pt-2 text-sm">
                   <span>Grand Total:</span>
-                  <span className="text-emerald-700">
-                    Rs {grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  <span className="text-indigo-700 font-bold tabular-nums">
+                    ₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsNewInvoiceOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+                  className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
+                  className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? 'Generating Invoice...' : 'Generate & Submit Invoice'}
                 </button>
@@ -774,49 +790,56 @@ export const SalesPage: React.FC = () => {
 
       {/* MODAL: NEW DISTRIBUTOR QUOTATION */}
       {isNewQuotationOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 border border-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
+        <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-[10px] bg-indigo-50 text-indigo-700 flex items-center justify-center">
                   <FileText className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-slate-900 text-base">Create Distributor Quotation</h3>
+                <div>
+                  <h3 className="font-semibold text-slate-900 text-sm">Create Distributor Quotation</h3>
+                  <p className="text-[11px] text-slate-500">Official price estimate with 15-day validity</p>
+                </div>
               </div>
               <button
                 onClick={() => setIsNewQuotationOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleCreateQuotation} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Distributor *
                   </label>
                   <select
                     value={qtnDistributor}
                     onChange={(e) => setQtnDistributor(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none bg-white font-medium"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
-                    {distributors.map((d) => (
-                      <option key={d.name} value={d.name}>
-                        {d.distributor_name} ({d.city || 'Gujarat'})
-                      </option>
-                    ))}
+                    {distributors.length === 0 ? (
+                      <option value="DST-00001">Metro Footwear Wholesale</option>
+                    ) : (
+                      distributors.map((d) => (
+                        <option key={d.name} value={d.name}>
+                          {d.distributor_name || d.name} ({d.city || 'Gujarat'})
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Tax / GST Preference
                   </label>
                   <select
                     value={qtnTaxType}
                     onChange={(e) => setQtnTaxType(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none bg-white font-medium"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
                     <option value="Intra-State (CGST + SGST)">Intra-State (9% CGST + 9% SGST)</option>
                     <option value="Inter-State (IGST)">Inter-State (18% IGST)</option>
@@ -826,31 +849,35 @@ export const SalesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Product Variant (SKU)
                 </label>
                 <select
                   value={qtnVariant}
                   onChange={(e) => handleQtnVariantChange(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none bg-white"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                 >
-                  {variants.map((v) => (
-                    <option key={v.name} value={v.name}>
-                      {v.item_code} — {v.variant_name} (Wholesale: Rs {v.selling_price})
-                    </option>
-                  ))}
+                  {variants.length === 0 ? (
+                    <option value="">No variants found</option>
+                  ) : (
+                    variants.map((v) => (
+                      <option key={v.name} value={v.name}>
+                        {v.item_code} — {v.variant_name} (Wholesale: ₹{v.selling_price})
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Set Type
                   </label>
                   <select
                     value={qtnSetType}
                     onChange={(e) => setQtnSetType(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none bg-white font-medium"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
                     {setTypes.length > 0 ? (
                       setTypes.map((st) => (
@@ -868,7 +895,7 @@ export const SalesPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Sets Count
                   </label>
                   <input
@@ -876,28 +903,28 @@ export const SalesPage: React.FC = () => {
                     min={1}
                     value={qtnSetsCount}
                     onChange={(e) => setQtnSetsCount(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none font-bold"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 font-semibold tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
-                  <span className="text-[10px] text-blue-600 font-semibold block mt-0.5">
+                  <span className="text-[10px] text-indigo-600 font-semibold block mt-1">
                     = {qtnTotalPairs} total pairs
                   </span>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Rate / Pair (Rs)
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Rate / Pair (₹)
                   </label>
                   <input
                     type="number"
                     value={qtnRate}
                     onChange={(e) => setQtnRate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none font-bold"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 font-semibold tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Discount (%)
                 </label>
                 <input
@@ -906,46 +933,46 @@ export const SalesPage: React.FC = () => {
                   max={100}
                   value={qtnDiscount}
                   onChange={(e) => setQtnDiscount(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:outline-none font-bold"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 font-semibold tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                 />
               </div>
 
               {/* Quotation Calculation Box */}
-              <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-200 space-y-1.5 text-xs">
-                <div className="flex justify-between text-blue-900">
+              <div className="p-3.5 bg-slate-50 rounded-[10px] border border-slate-200 space-y-2 text-xs">
+                <div className="flex justify-between text-slate-600">
                   <span>Net Quoted Value ({qtnTotalPairs} pairs):</span>
-                  <span className="font-semibold">
-                    Rs {qtnNet.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  <span className="font-semibold text-slate-800 tabular-nums">
+                    ₹{qtnNet.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 {qtnIsGst && (
-                  <div className="flex justify-between text-blue-900">
+                  <div className="flex justify-between text-slate-600">
                     <span>GST (18%):</span>
-                    <span className="font-semibold">
-                      Rs {qtnGstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <span className="font-semibold text-slate-800 tabular-nums">
+                      ₹{qtnGstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between text-blue-950 font-bold border-t border-blue-200 pt-1.5 text-sm">
+                <div className="flex justify-between text-slate-900 font-semibold border-t border-slate-200 pt-2 text-sm">
                   <span>Quotation Grand Total:</span>
-                  <span className="text-blue-800">
-                    Rs {qtnGrandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  <span className="text-indigo-700 font-bold tabular-nums">
+                    ₹{qtnGrandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsNewQuotationOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+                  className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
+                  className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? 'Creating Quote...' : 'Submit Quotation'}
                 </button>

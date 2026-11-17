@@ -10,6 +10,7 @@ import {
   X,
   Building2,
   MapPin,
+  RefreshCw,
   Sparkles,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
@@ -24,15 +25,15 @@ const DEFAULT_SOURCES = [
 ];
 
 const DEFAULT_STAGES = [
-  { name: 'New Lead', stage_name: 'New Lead', color: 'slate' },
-  { name: 'Contacted', stage_name: 'Contacted', color: 'blue' },
-  { name: 'Interested', stage_name: 'Interested', color: 'indigo' },
-  { name: 'Sample Sent', stage_name: 'Sample Sent', color: 'purple' },
-  { name: 'Meeting Done', stage_name: 'Meeting Done', color: 'amber' },
-  { name: 'Quotation Sent', stage_name: 'Quotation Sent', color: 'orange' },
-  { name: 'Negotiation', stage_name: 'Negotiation', color: 'rose' },
-  { name: 'Won', stage_name: 'Won', color: 'emerald' },
-  { name: 'Lost', stage_name: 'Lost', color: 'slate' },
+  { name: 'New Lead', stage_name: 'New Lead' },
+  { name: 'Contacted', stage_name: 'Contacted' },
+  { name: 'Interested', stage_name: 'Interested' },
+  { name: 'Sample Sent', stage_name: 'Sample Sent' },
+  { name: 'Meeting Done', stage_name: 'Meeting Done' },
+  { name: 'Quotation Sent', stage_name: 'Quotation Sent' },
+  { name: 'Negotiation', stage_name: 'Negotiation' },
+  { name: 'Won', stage_name: 'Won' },
+  { name: 'Lost', stage_name: 'Lost' },
 ];
 
 export const CrmPage: React.FC = () => {
@@ -60,35 +61,37 @@ export const CrmPage: React.FC = () => {
   // Follow-up Form
   const [fuType, setFuType] = useState('Call');
   const [fuSpokeWith, setFuSpokeWith] = useState('');
+  const [fuStage, setFuStage] = useState('Contacted');
   const [fuNextDate, setFuNextDate] = useState('');
-  const [fuStage, setFuStage] = useState('');
   const [fuNotes, setFuNotes] = useState('');
 
-  const fetchLeads = async () => {
+  const fetchCrmData = async () => {
     setLoading(true);
     try {
-      const [leadsRes, srcRes, stgRes] = await Promise.allSettled([
-        apiClient.get('/api/resource/Footwear Lead?fields=["name","company_name","contact_person","mobile","city","lead_source","stage","estimated_monthly_pairs","next_follow_up_date","reminder_status","converted_distributor","notes"]&limit_page_length=100&order_by=creation desc'),
-        apiClient.get('/api/resource/Lead Source?fields=["name","source_name"]&limit_page_length=50'),
-        apiClient.get('/api/resource/Lead Stage?fields=["name","stage_name","order_idx","stage_type","color"]&order_by=order_idx asc'),
+      const [leadsRes, sourcesRes, stagesRes] = await Promise.allSettled([
+        apiClient.get(
+          '/api/resource/Footwear Lead?fields=["name","company_name","contact_person","mobile","city","lead_source","stage","estimated_monthly_pairs","next_follow_up_date","reminder_status","converted_distributor","whatsapp_message_preview"]&limit_page_length=50&order_by=creation desc'
+        ),
+        apiClient.get('/api/resource/Lead Source?fields=["name","source_name"]&limit_page_length=20'),
+        apiClient.get('/api/resource/Sales Pipeline Stage?fields=["name","stage_name","order"]&limit_page_length=20&order_by=order asc'),
       ]);
 
       if (leadsRes.status === 'fulfilled') setLeads(leadsRes.value.data.data || []);
-      if (srcRes.status === 'fulfilled' && srcRes.value.data.data?.length > 0) {
-        setSources(srcRes.value.data.data);
+      if (sourcesRes.status === 'fulfilled' && sourcesRes.value.data.data?.length > 0) {
+        setSources(sourcesRes.value.data.data);
       }
-      if (stgRes.status === 'fulfilled' && stgRes.value.data.data?.length > 0) {
-        setStages(stgRes.value.data.data);
+      if (stagesRes.status === 'fulfilled' && stagesRes.value.data.data?.length > 0) {
+        setStages(stagesRes.value.data.data);
       }
     } catch (err) {
-      console.error('Failed to load leads:', err);
+      console.error('Failed to load CRM data:', err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchLeads();
+    fetchCrmData();
   }, []);
 
   const handleCreateLead = async (e: React.FormEvent) => {
@@ -101,21 +104,21 @@ export const CrmPage: React.FC = () => {
         mobile: mobile,
         city: city,
         lead_source: leadSource,
-        stage: 'New Lead',
         estimated_monthly_pairs: parseInt(estimatedPairs, 10) || 0,
-        notes: notes,
+        initial_notes: notes,
+        stage: 'New Lead',
       });
-      showToast(`Lead registered for ${companyName}!`, 'success', 'Lead Added');
+
+      showToast(`Lead for ${companyName} created!`, 'success', 'Lead Added');
       setIsNewLeadOpen(false);
       setCompanyName('');
       setContactPerson('');
       setMobile('');
       setCity('');
-      setNotes('');
-      fetchLeads();
+      fetchCrmData();
     } catch (err: any) {
-      console.error('Error creating lead:', err);
-      showToast(err.userMessage || 'Failed to create lead. Please ensure you are logged in.', 'error');
+      console.error('Failed to create lead:', err);
+      showToast(err.userMessage || 'Failed to create lead.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -133,255 +136,270 @@ export const CrmPage: React.FC = () => {
   const handleSaveFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedLead) return;
+
     setSubmitting(true);
     try {
-      // Append follow-up row and update lead
       const todayDate = new Date().toISOString().split('T')[0];
-      await apiClient.put(`/api/resource/Footwear Lead/${selectedLead.name}`, {
-        stage: fuStage || selectedLead.stage,
-        next_follow_up_date: fuNextDate || selectedLead.next_follow_up_date,
-        follow_ups: [
-          {
-            follow_up_date: todayDate,
-            follow_up_type: fuType,
-            contact_person: fuSpokeWith,
-            next_follow_up_date: fuNextDate,
-            notes: fuNotes,
-          },
-        ],
+      await apiClient.post('/api/resource/Lead Follow Up', {
+        lead: selectedLead.name,
+        interaction_type: fuType,
+        interaction_date: todayDate,
+        spoke_with: fuSpokeWith,
+        notes: fuNotes,
+        advanced_stage_to: fuStage,
+        next_follow_up_date: fuNextDate || undefined,
       });
-      showToast('Follow-up activity logged successfully!', 'success', 'Follow-up Saved');
+
+      showToast(`Follow-up logged for ${selectedLead.company_name}!`, 'success', 'Interaction Recorded');
       setIsFollowUpOpen(false);
-      fetchLeads();
+      fetchCrmData();
     } catch (err: any) {
-      console.error('Error logging follow-up:', err);
-      showToast(err.userMessage || 'Failed to log follow-up.', 'error');
+      console.error('Failed to save follow-up:', err);
+      showToast(err.userMessage || 'Failed to record follow-up.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleConvert = async (leadName: string) => {
-    if (!window.confirm('Convert this Footwear Lead into a registered Distributor master record?')) return;
     try {
-      // Direct call or resource update
-      const targetLead = leads.find((l) => l.name === leadName);
-      if (targetLead) {
-        // Create Distributor record
-        const distRes = await apiClient.post('/api/resource/Distributor', {
-          distributor_name: targetLead.company_name,
-          contact_person: targetLead.contact_person,
-          mobile: targetLead.mobile,
-          city: targetLead.city,
-          credit_days: 60,
-          is_active: 1,
-        });
-
-        const newDistId = distRes.data.data?.name;
-        if (newDistId) {
-          await apiClient.put(`/api/resource/Footwear Lead/${leadName}`, {
-            converted_distributor: newDistId,
-            stage: 'Won',
-            reminder_status: 'Completed',
-          });
-          showToast(`Lead converted to Distributor: ${newDistId}!`, 'success', 'Distributor Converted');
-          fetchLeads();
-        }
-      }
+      setLoading(true);
+      const res = await apiClient.post('/api/method/mahi.crm_engine.convert_lead_to_distributor', {
+        lead_name: leadName,
+      });
+      showToast(
+        `Lead successfully converted to Distributor: ${res.data.message.distributor_name}`,
+        'success',
+        'Lead Converted!'
+      );
+      fetchCrmData();
     } catch (err: any) {
-      console.error('Conversion error:', err);
-      showToast(err.userMessage || 'Error during conversion. Administrator session required.', 'error');
+      console.error('Conversion failed:', err);
+      showToast(err.userMessage || 'Conversion failed.', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
+  const totalDemand = leads.reduce((acc, curr) => acc + (curr.estimated_monthly_pairs || 0), 0);
+  const activeLeadsCount = leads.filter((l) => l.stage !== 'Won' && l.stage !== 'Lost').length;
+  const wonCount = leads.filter((l) => l.stage === 'Won' || l.converted_distributor).length;
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 max-w-[1550px] mx-auto">
+      {/* 1. Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            CRM & Lead Pipeline
+          <h1 className="text-[28px] font-bold text-slate-900 tracking-tight leading-tight">
+            CRM & Retailer Pipeline
           </h1>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Track inquiries across 9 funnel stages, schedule follow-ups, and convert leads to distributors
+          <p className="text-sm text-slate-500 font-normal mt-1">
+            Track shoe store leads, schedule follow-ups, and convert prospects to active distributors.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <button
             onClick={() => setIsNewLeadOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold transition shadow-md shadow-amber-500/20 cursor-pointer"
+            className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           >
             <Plus className="w-4 h-4" />
-            <span>New Lead</span>
+            <span>Add New Lead</span>
           </button>
+
           <button
-            onClick={fetchLeads}
-            className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-50 transition shadow-sm cursor-pointer"
+            onClick={fetchCrmData}
+            disabled={loading}
+            className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           >
-            Refresh
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-600' : 'text-slate-500'}`} />
+            <span>Refresh</span>
           </button>
         </div>
       </div>
 
-      {/* Pipeline Funnel Chips */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {stages.map((stg) => {
-          const count = leads.filter((l) => l.stage === stg.stage_name).length;
-          return (
-            <div
-              key={stg.name}
-              className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 shrink-0 flex items-center gap-2 shadow-xs"
-            >
-              <span className="text-[11px] font-medium text-slate-700">{stg.stage_name}</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${stg.stage_type === 'Won'
-                ? 'bg-emerald-100 text-emerald-800'
-                : stg.stage_type === 'Lost'
-                  ? 'bg-rose-100 text-rose-800'
-                  : 'bg-amber-100 text-amber-900'
-                }`}>
-                {count}
-              </span>
+      {/* 2. Pipeline Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Active Pipeline Leads
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+              <Users className="w-4 h-4" />
             </div>
-          );
-        })}
+          </div>
+          <div className="mt-3">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {activeLeadsCount}
+            </span>
+            <span className="text-xs text-slate-400 font-medium ml-2">Open Opportunities</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Estimated Monthly Pairs
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {totalDemand.toLocaleString('en-IN')}
+            </span>
+            <span className="text-xs text-slate-400 font-medium ml-2">Pairs / Month</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-slate-300 transition-all duration-150">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Distributor Conversions
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <span className="text-[32px] font-semibold text-slate-900 tracking-tight tabular-nums">
+              {wonCount}
+            </span>
+            <span className="text-xs text-slate-400 font-medium ml-2">Onboarded as Partners</span>
+          </div>
+        </div>
       </div>
 
-      {/* Leads Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <Users className="w-4 h-4 text-purple-600" />
-            Active Leads ({leads.length})
+      {/* 3. Leads Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Prospect Accounts & Follow-up Log ({leads.length})
           </h2>
           <span className="text-xs text-slate-500 font-medium">
-            Multi-channel inquiries with smart follow-up reminders
+            1-Click convert into Wholesale Distributor master
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-400 uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4 font-bold">Company / Shop</th>
-                <th className="py-3 px-4 font-bold">Contact Person</th>
-                <th className="py-3 px-4 font-bold">City</th>
-                <th className="py-3 px-4 font-bold">Source</th>
-                <th className="py-3 px-4 font-bold">Stage</th>
-                <th className="py-3 px-4 font-bold text-right">Est Demand</th>
-                <th className="py-3 px-4 font-bold">Next Follow-up</th>
-                <th className="py-3 px-4 font-bold text-center">Reminder Status</th>
-                <th className="py-3 px-4 font-bold text-center">Actions</th>
+              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                <th className="py-3.5 px-6 font-semibold">Firm / Store Name</th>
+                <th className="py-3.5 px-6 font-semibold">Contact Person</th>
+                <th className="py-3.5 px-6 font-semibold">Market / City</th>
+                <th className="py-3.5 px-6 font-semibold">Source</th>
+                <th className="py-3.5 px-6 font-semibold">Stage</th>
+                <th className="py-3.5 px-6 font-semibold text-right">Est. Demand</th>
+                <th className="py-3.5 px-6 font-semibold">Next Follow-up</th>
+                <th className="py-3.5 px-6 font-semibold text-center">Reminder</th>
+                <th className="py-3.5 px-6 font-semibold text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
                     Loading CRM leads...
                   </td>
                 </tr>
               ) : leads.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400">
-                    No leads registered yet. Click &quot;New Lead&quot; to add your first inquiry!
+                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                    No leads registered yet. Click "Add New Lead" to begin building your retailer network.
                   </td>
                 </tr>
               ) : (
                 leads.map((l) => (
-                  <tr key={l.name} className="hover:bg-slate-50/70 transition">
-                    <td className="py-3 px-4 font-bold text-slate-900">
+                  <tr key={l.name} className="hover:bg-slate-50/80 transition-colors duration-150">
+                    <td className="py-3.5 px-6 font-semibold text-slate-900">
                       {l.company_name}
-                      <span className="block text-[10px] text-slate-400 font-normal">
-                        {l.name}
-                      </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-700 font-medium">
-                      {l.contact_person || '—'}
-                      <span className="block text-[10px] text-slate-500 font-mono">
+                    <td className="py-3.5 px-6 text-slate-700">
+                      <div>{l.contact_person || '—'}</div>
+                      <span className="block text-[11px] text-slate-400 font-mono">
                         {l.mobile}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-600">
+                    <td className="py-3.5 px-6 text-slate-600">
                       {l.city || '—'}
                     </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      <span className="bg-slate-100 px-2 py-0.5 rounded text-[11px] font-medium text-slate-700">
+                    <td className="py-3.5 px-6">
+                      <span className="bg-slate-100 px-2.5 py-0.5 rounded-full text-[11px] font-medium text-slate-700 border border-slate-200">
                         {l.lead_source}
                       </span>
                     </td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-semibold text-[11px] ${l.stage === 'Won'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : l.stage === 'Lost'
-                          ? 'bg-rose-50 text-rose-700'
-                          : 'bg-amber-50 text-amber-700'
-                        }`}>
+                    <td className="py-3.5 px-6">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
+                        l.stage === 'Won'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
+                          : l.stage === 'Lost'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200/60'
+                          : 'bg-indigo-50 text-indigo-700 border-indigo-200/60'
+                      }`}>
                         {l.stage}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-slate-900">
-                      {l.estimated_monthly_pairs ? `${l.estimated_monthly_pairs} pairs` : '—'}
+                    <td className="py-3.5 px-6 text-right font-semibold text-slate-900 tabular-nums">
+                      {l.estimated_monthly_pairs ? `${l.estimated_monthly_pairs} prs` : '—'}
                     </td>
-                    <td className="py-3 px-4 text-slate-600">
+                    <td className="py-3.5 px-6 text-slate-600">
                       {l.next_follow_up_date ? (
-                        <span className="flex items-center gap-1 font-medium text-slate-700">
-                          <Calendar className="w-3 h-3 text-slate-400" />
+                        <span className="flex items-center gap-1.5 font-medium text-slate-700 tabular-nums">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
                           {l.next_follow_up_date}
                         </span>
                       ) : (
                         '—'
                       )}
                     </td>
-                    <td className="py-3 px-4 text-center">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full font-bold text-[10px] ${l.reminder_status === 'Overdue'
-                        ? 'bg-rose-100 text-rose-800'
-                        : l.reminder_status === 'Due Today'
-                          ? 'bg-amber-100 text-amber-800 animate-pulse'
-                          : l.reminder_status === 'Completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-blue-50 text-blue-700'
-                        }`}>
-                        {l.reminder_status}
+                    <td className="py-3.5 px-6 text-center">
+                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
+                        l.reminder_status === 'Overdue'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200/60'
+                          : l.reminder_status === 'Due Today'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200/60'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                      }`}>
+                        {l.reminder_status || 'Scheduled'}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        {/* Log Follow-up Button */}
+                    <td className="py-3.5 px-6 text-center">
+                      <div className="flex items-center justify-center gap-2">
                         <button
                           onClick={() => handleOpenFollowUp(l)}
                           title="Log Follow-up Interaction"
-                          className="p-1 rounded-md text-purple-600 hover:bg-purple-50 transition cursor-pointer"
+                          className="w-8 h-8 rounded-[8px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 flex items-center justify-center transition-all shadow-[0_1px_2px_rgba(0,0,0,0.04)] cursor-pointer"
                         >
-                          <PhoneCall className="w-3.5 h-3.5" />
+                          <PhoneCall className="w-3.5 h-3.5 text-slate-600" />
                         </button>
 
-                        {/* WhatsApp Action */}
                         {l.mobile && (
                           <a
                             href={`https://api.whatsapp.com/send?phone=91${l.mobile.replace(/\D/g, '')}&text=${encodeURIComponent(`Hello ${l.contact_person || l.company_name}, Greetings from Karishma Footwear! We are pleased to share our wholesale catalog.`)}`}
                             target="_blank"
                             rel="noreferrer"
                             title="Chat on WhatsApp"
-                            className="p-1 rounded-md text-emerald-600 hover:bg-emerald-50 transition cursor-pointer"
+                            className="w-8 h-8 rounded-[8px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center transition-all"
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
                           </a>
                         )}
 
-                        {/* Convert Button */}
                         {!l.converted_distributor && l.stage !== 'Won' ? (
                           <button
                             onClick={() => handleConvert(l.name)}
                             title="Convert to Registered Distributor"
-                            className="px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-md text-[10px] transition flex items-center gap-1 cursor-pointer"
+                            className="h-8 px-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-[8px] text-[11px] font-medium flex items-center gap-1 transition-all cursor-pointer"
                           >
                             <span>Convert</span>
-                            <ArrowRight className="w-2.5 h-2.5" />
+                            <ArrowRight className="w-3 h-3" />
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[10px] bg-emerald-50 px-2 py-0.5 rounded-full">
-                            <CheckCircle2 className="w-3 h-3" /> Converted
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-medium text-[11px] bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Converted
                           </span>
                         )}
                       </div>
@@ -396,44 +414,47 @@ export const CrmPage: React.FC = () => {
 
       {/* MODAL: NEW LEAD */}
       {isNewLeadOpen && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-100">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+        <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-[10px] bg-indigo-50 text-indigo-700 flex items-center justify-center">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-slate-900 text-base">Register New Footwear Lead</h3>
+                <div>
+                  <h3 className="font-semibold text-slate-900 text-sm">Register Footwear Prospect / Lead</h3>
+                  <p className="text-[11px] text-slate-500">Track retailer inquiry or field lead</p>
+                </div>
               </div>
               <button
                 onClick={() => setIsNewLeadOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateLead} className="space-y-3.5">
+            <form onSubmit={handleCreateLead} className="space-y-4">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Shop / Firm / Company Name *
                 </label>
                 <div className="relative">
-                  <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"
                     required
                     placeholder="e.g. Balaji Footwear Emporium"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                    className="w-full h-10 pl-9 pr-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Contact Person
                   </label>
                   <input
@@ -441,11 +462,11 @@ export const CrmPage: React.FC = () => {
                     placeholder="e.g. Mukesh Bhai"
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Mobile Number *
                   </label>
                   <input
@@ -454,35 +475,35 @@ export const CrmPage: React.FC = () => {
                     placeholder="e.g. 9825012345"
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none font-mono"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 font-mono shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     City / Market
                   </label>
                   <div className="relative">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="e.g. Ahmedabad, Surat"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                      className="w-full h-10 pl-9 pr-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Lead Source
                   </label>
                   <select
                     value={leadSource}
                     onChange={(e) => setLeadSource(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none bg-white"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
                     {sources.map((s) => (
                       <option key={s.name} value={s.source_name}>
@@ -494,7 +515,7 @@ export const CrmPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Estimated Monthly Demand (Pairs)
                 </label>
                 <input
@@ -502,12 +523,12 @@ export const CrmPage: React.FC = () => {
                   placeholder="e.g. 500"
                   value={estimatedPairs}
                   onChange={(e) => setEstimatedPairs(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 tabular-nums shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Initial Notes / Requirements
                 </label>
                 <textarea
@@ -515,22 +536,22 @@ export const CrmPage: React.FC = () => {
                   placeholder="Interested in casual sandal sets of 6..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                  className="w-full p-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsNewLeadOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                  className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl shadow-sm transition disabled:opacity-50"
+                  className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? 'Creating...' : 'Save Lead'}
                 </button>
@@ -542,31 +563,31 @@ export const CrmPage: React.FC = () => {
 
       {/* MODAL: LOG FOLLOW-UP */}
       {isFollowUpOpen && selectedLead && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
               <div>
-                <h3 className="font-bold text-slate-900 text-base">Log Follow-up</h3>
+                <h3 className="font-semibold text-slate-900 text-sm">Log Follow-up</h3>
                 <p className="text-xs text-slate-500">{selectedLead.company_name}</p>
               </div>
               <button
                 onClick={() => setIsFollowUpOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveFollowUp} className="space-y-3.5">
+            <form onSubmit={handleSaveFollowUp} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Channel / Type
                   </label>
                   <select
                     value={fuType}
                     onChange={(e) => setFuType(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none bg-white"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
                     <option value="Call">Phone Call</option>
                     <option value="WhatsApp">WhatsApp</option>
@@ -576,27 +597,27 @@ export const CrmPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Spoke With
                   </label>
                   <input
                     type="text"
                     value={fuSpokeWith}
                     onChange={(e) => setFuSpokeWith(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Advance Stage To
                   </label>
                   <select
                     value={fuStage}
                     onChange={(e) => setFuStage(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none bg-white"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
                     {stages.map((stg) => (
                       <option key={stg.name} value={stg.stage_name}>
@@ -606,20 +627,20 @@ export const CrmPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                     Next Follow-up Date
                   </label>
                   <input
                     type="date"
                     value={fuNextDate}
                     onChange={(e) => setFuNextDate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
                   Discussion Notes *
                 </label>
                 <textarea
@@ -628,22 +649,22 @@ export const CrmPage: React.FC = () => {
                   placeholder="Discussed wholesale margin, sent sample set..."
                   value={fuNotes}
                   onChange={(e) => setFuNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500/50 focus:outline-none"
+                  className="w-full p-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsFollowUpOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                  className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-sm transition disabled:opacity-50"
+                  className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? 'Saving...' : 'Save Follow-up'}
                 </button>

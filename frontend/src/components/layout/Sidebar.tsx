@@ -11,7 +11,7 @@ import {
   BarChart3,
   Briefcase,
   LogOut,
-  Sparkles,
+  Layers,
   PanelLeftClose,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -24,7 +24,6 @@ interface NavGroup {
     label: string;
     icon: any;
     badge?: string;
-    badgeColor?: string;
   }[];
 }
 
@@ -32,7 +31,7 @@ const navGroups: NavGroup[] = [
   {
     group: 'MAIN',
     items: [
-      { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+      { to: '/', label: 'Overview', icon: LayoutDashboard },
       { to: '/catalog', label: 'Footwear Catalog', icon: Footprints, badge: '500+' },
     ],
   },
@@ -41,15 +40,15 @@ const navGroups: NavGroup[] = [
     items: [
       { to: '/inventory', label: 'Godowns & Live Stock', icon: Warehouse, badge: '3' },
       { to: '/procurement', label: 'Purchasing & GRN', icon: Truck },
-      { to: '/sales', label: 'Sales & Invoicing', icon: ReceiptText, badge: 'New', badgeColor: 'bg-blue-50 text-blue-600 border border-blue-100' },
+      { to: '/sales', label: 'Sales & Invoicing', icon: ReceiptText },
       { to: '/fieldforce', label: 'Field Force & Reps', icon: Briefcase },
     ],
   },
   {
-    group: 'COMMERCE & CRM',
+    group: 'FINANCE & CRM',
     items: [
       { to: '/finance', label: 'Finance & Ledger', icon: CreditCard },
-      { to: '/crm', label: 'CRM & Lead Funnel', icon: Users, badge: '13', badgeColor: 'bg-sky-50 text-sky-600 border border-sky-100' },
+      { to: '/crm', label: 'CRM & Lead Pipeline', icon: Users, badge: '13' },
       { to: '/reports', label: 'Reports Hub', icon: BarChart3 },
     ],
   },
@@ -66,38 +65,36 @@ export const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="w-64 bg-[#F8F9FD] border-r border-slate-200/70 flex flex-col h-screen sticky top-0 shadow-xs select-none shrink-0 z-20">
+    <aside className="w-64 bg-white border-r border-slate-200/90 flex flex-col h-screen sticky top-0 select-none shrink-0 z-30">
       {/* Brand Header */}
-      <div className="p-4.5 border-b border-slate-200/60 flex items-center justify-between">
+      <div className="h-16 px-5 border-b border-slate-200/80 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black shadow-md shadow-blue-500/25">
-            <Sparkles className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-[10px] bg-indigo-600 flex items-center justify-center text-white font-bold shadow-xs">
+            <Layers className="w-4 h-4" />
           </div>
           <div>
-            <div className="flex items-center gap-1.5">
-              <h1 className="font-bold text-slate-900 text-sm tracking-tight leading-tight">
-                Karishma ERP
-              </h1>
-            </div>
+            <h1 className="font-bold text-slate-900 text-sm tracking-tight leading-tight">
+              Karishma Footwear
+            </h1>
             <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">
-              ENTERPRISE PLATFORM
+              ERP ENTERPRISE
             </p>
           </div>
         </div>
 
         <button
-          className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 flex items-center justify-center transition cursor-pointer"
-          title="Sidebar view"
+          className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer"
+          title="Toggle view"
         >
-          <PanelLeftClose className="w-4 h-4" />
+          <PanelLeftClose className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      {/* Navigation Sections */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      {/* Navigation Groups */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
         {navGroups.map((group) => (
           <div key={group.group} className="space-y-1">
-            <div className="px-3 pb-1 text-[10px] uppercase tracking-widest font-bold text-slate-400">
+            <div className="px-3 pb-1 text-[11px] uppercase tracking-wider font-semibold text-slate-400">
               {group.group}
             </div>
             {group.items.map((item) => {
@@ -108,34 +105,31 @@ export const Sidebar: React.FC = () => {
                   to={item.to}
                   end={item.to === '/'}
                   className={({ isActive }) =>
-                    `flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                    `flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 ${
                       isActive
-                        ? 'bg-white text-slate-900 font-bold shadow-xs border border-slate-200/70'
-                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/50'
+                        ? 'bg-indigo-50/80 text-indigo-700 font-semibold shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
                       <div className="flex items-center gap-2.5 truncate">
-                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
+                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
                         <span className="truncate">{item.label}</span>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
-                        {item.badge && (
-                          <span
-                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                              item.badgeColor || 'bg-slate-200/70 text-slate-600'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                        {isActive && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
-                        )}
-                      </div>
+                      {item.badge && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-medium font-mono ${
+                            isActive
+                              ? 'bg-indigo-100/80 text-indigo-800'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
                     </>
                   )}
                 </NavLink>
@@ -145,29 +139,29 @@ export const Sidebar: React.FC = () => {
         ))}
       </nav>
 
-      {/* User Footer matching AgentOS profile footer */}
-      <div className="p-3 border-t border-slate-200/70 bg-white/70">
-        <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200/60 shadow-xs">
+      {/* Bottom User Area */}
+      <div className="p-3 border-t border-slate-200/80">
+        <div className="flex items-center justify-between p-2 rounded-[10px] hover:bg-slate-50 transition-colors duration-150">
           <button
             onClick={() => setIsProfileOpen(true)}
-            className="flex items-center gap-2.5 truncate hover:opacity-85 transition cursor-pointer text-left flex-1 min-w-0"
+            className="flex items-center gap-2.5 truncate cursor-pointer text-left flex-1 min-w-0"
           >
-            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-200">
+            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-semibold text-xs shrink-0 border border-slate-200">
               {user ? user[0].toUpperCase() : 'A'}
             </div>
             <div className="truncate">
-              <p className="text-xs font-bold text-slate-900 truncate">
+              <p className="text-xs font-semibold text-slate-900 truncate">
                 {user || 'Administrator'}
               </p>
-              <p className="text-[10px] text-slate-400 truncate">
-                admin@karishmafootwear.com
+              <p className="text-[10px] text-slate-400 truncate font-mono">
+                Site: mahi.local
               </p>
             </div>
           </button>
 
           <button
             onClick={handleLogout}
-            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer ml-1"
+            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors duration-150 cursor-pointer ml-1"
             title="Sign Out"
           >
             <LogOut className="w-3.5 h-3.5" />

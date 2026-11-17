@@ -5,7 +5,7 @@ import { Header } from './Header';
 
 export const AppShell: React.FC = () => {
   return (
-    <div className="flex min-h-screen bg-[#F3F4F8] text-slate-900 font-sans">
+    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900 font-sans">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
