@@ -1,31 +1,101 @@
 import React, { useEffect, useState } from 'react';
-import { Footprints, Search, QrCode, Tag, CheckCircle2 } from 'lucide-react';
+import { Footprints, Search, QrCode, Tag, CheckCircle2, Plus, X, Sparkles } from 'lucide-react';
 import { apiClient } from '../../api/client';
 
 export const CatalogPage: React.FC = () => {
   const [designs, setDesigns] = useState<any[]>([]);
   const [variants, setVariants] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [colors, setColors] = useState<any[]>([]);
+  const [sizes, setSizes] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchCatalog = async () => {
-      setLoading(true);
-      try {
-        const [dRes, vRes] = await Promise.all([
-          apiClient.get('/api/resource/Product Design?fields=["name","design_name","category","purchase_price","selling_price","mrp","is_active"]&limit_page_length=50'),
-          apiClient.get('/api/resource/Product Variant?fields=["name","variant_name","item_code","barcode","color","size","purchase_price","selling_price","mrp"]&limit_page_length=100'),
-        ]);
-        setDesigns(dRes.data.data || []);
-        setVariants(vRes.data.data || []);
-      } catch (err) {
-        console.error('Failed to load catalog:', err);
-      } finally {
-        setLoading(false);
+  // New Design Modal
+  const [isNewDesignOpen, setIsNewDesignOpen] = useState(false);
+  const [designName, setDesignName] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedColors, setSelectedColors] = useState<string[]>(['Black', 'Brown']);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>(['7', '8', '9']);
+  const [purchasePrice, setPurchasePrice] = useState('450');
+  const [sellingPrice, setSellingPrice] = useState('650');
+  const [mrp, setMrp] = useState('999');
+  const [submitting, setSubmitting] = useState(false);
+
+  const fetchCatalog = async () => {
+    setLoading(true);
+    try {
+      const [dRes, vRes, cRes, colRes, szRes] = await Promise.all([
+        apiClient.get('/api/resource/Product Design?fields=["name","design_name","category","purchase_price","selling_price","mrp","is_active"]&limit_page_length=50&order_by=creation desc'),
+        apiClient.get('/api/resource/Product Variant?fields=["name","variant_name","item_code","barcode","color","size","purchase_price","selling_price","mrp"]&limit_page_length=150&order_by=creation desc'),
+        apiClient.get('/api/resource/Product Category?fields=["name","category_name"]&limit_page_length=20'),
+        apiClient.get('/api/resource/Color Master?fields=["name","color_name"]&limit_page_length=20'),
+        apiClient.get('/api/resource/Size Master?fields=["name","size_code"]&limit_page_length=20'),
+      ]);
+      setDesigns(dRes.data.data || []);
+      setVariants(vRes.data.data || []);
+      setCategories(cRes.data.data || []);
+      setColors(colRes.data.data || []);
+      setSizes(szRes.data.data || []);
+
+      if (cRes.data.data?.length > 0) {
+        setSelectedCategory(cRes.data.data[0].name);
       }
-    };
+    } catch (err) {
+      console.error('Failed to load catalog:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchCatalog();
   }, []);
+
+  const handleCreateDesign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedColors.length === 0 || selectedSizes.length === 0) {
+      alert('Please select at least one color and one size.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await apiClient.post('/api/resource/Product Design', {
+        design_name: designName,
+        category: selectedCategory,
+        set_type: 'Set of 6',
+        purchase_price: parseFloat(purchasePrice) || 0,
+        selling_price: parseFloat(sellingPrice) || 0,
+        mrp: parseFloat(mrp) || 0,
+        is_active: 1,
+        colors: selectedColors.map((c) => ({ color: c })),
+        sizes: selectedSizes.map((s) => ({ size: s })),
+      });
+
+      alert(`Product Design "${designName}" created! Variants and barcodes auto-generated successfully.`);
+      setIsNewDesignOpen(false);
+      setDesignName('');
+      fetchCatalog();
+    } catch (err: any) {
+      console.error('Error creating design:', err);
+      alert('Failed to create design. Ensure you are signed in with permissions.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const toggleColor = (col: string) => {
+    setSelectedColors((prev) =>
+      prev.includes(col) ? prev.filter((c) => c !== col) : [...prev, col]
+    );
+  };
+
+  const toggleSize = (sz: string) => {
+    setSelectedSizes((prev) =>
+      prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]
+    );
+  };
 
   const filteredVariants = variants.filter(
     (v) =>
@@ -47,12 +117,19 @@ export const CatalogPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative w-72">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsNewDesignOpen(true)}
+            className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold transition shadow-md shadow-amber-500/20 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Design</span>
+          </button>
+          <div className="relative w-64">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Search by SKU, color, or barcode..."
+              placeholder="Search SKU, color, barcode..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/50"
@@ -177,6 +254,173 @@ export const CatalogPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* MODAL: NEW PRODUCT DESIGN */}
+      {isNewDesignOpen && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 text-base">Create Product Design & Auto-SKUs</h3>
+              </div>
+              <button
+                onClick={() => setIsNewDesignOpen(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateDesign} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Design Name / Model *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. KF-102 Sport Sandal"
+                    value={designName}
+                    onChange={(e) => setDesignName(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Category
+                  </label>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none bg-white font-medium"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.category_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Multi-Color Selection */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Available Colors ({selectedColors.length} selected)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {colors.map((c) => {
+                    const isSelected = selectedColors.includes(c.color_name);
+                    return (
+                      <button
+                        type="button"
+                        key={c.name}
+                        onClick={() => toggleColor(c.color_name)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+                          isSelected
+                            ? 'bg-amber-500 border-amber-600 text-slate-950 shadow-xs'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {c.color_name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Multi-Size Selection */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Available Sizes ({selectedSizes.length} selected)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {sizes.map((s) => {
+                    const isSelected = selectedSizes.includes(s.size_code);
+                    return (
+                      <button
+                        type="button"
+                        key={s.name}
+                        onClick={() => toggleSize(s.size_code)}
+                        className={`w-9 h-8 rounded-lg text-xs font-bold transition cursor-pointer border flex items-center justify-center ${
+                          isSelected
+                            ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {s.size_code}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Pricing Matrix */}
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Purchase (Rs)
+                  </label>
+                  <input
+                    type="number"
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Selling (Rs)
+                  </label>
+                  <input
+                    type="number"
+                    value={sellingPrice}
+                    onChange={(e) => setSellingPrice(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none font-bold text-amber-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    MRP (Rs)
+                  </label>
+                  <input
+                    type="number"
+                    value={mrp}
+                    onChange={(e) => setMrp(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500/50 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Expected Variant Count Note */}
+              <div className="bg-amber-50 p-3 rounded-xl border border-amber-200 text-xs text-amber-900">
+                Will auto-generate <b>{selectedColors.length * selectedSizes.length} SKU variants</b> with 12-digit barcodes starting with <code>890...</code>.
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsNewDesignOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl shadow-sm transition disabled:opacity-50 cursor-pointer"
+                >
+                  {submitting ? 'Generating...' : 'Create & Generate Variants'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
