@@ -1,16 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
 export const AppShell: React.FC = () => {
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900 font-sans">
-      <Sidebar />
+    <div className="flex min-h-screen bg-gray-50 text-gray-900 font-sans antialiased">
+      {/* Desktop & Mobile Sidebar */}
+      <Sidebar
+        mobileOpen={mobileSidebarOpen}
+        onMobileClose={() => setMobileSidebarOpen(false)}
+      />
+
+      {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <Header />
-        <main className="flex-1 p-6 sm:p-8 overflow-y-auto">
-          <Outlet />
+        <Header onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)} />
+        <main className="flex-1 overflow-y-auto">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

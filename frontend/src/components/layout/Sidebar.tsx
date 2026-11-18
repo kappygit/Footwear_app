@@ -12,19 +12,21 @@ import {
   Briefcase,
   LogOut,
   Layers,
-  PanelLeftClose,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { UserProfileModal } from '../common/UserProfileModal';
 
+interface NavItem {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string;
+}
+
 interface NavGroup {
   group: string;
-  items: {
-    to: string;
-    label: string;
-    icon: any;
-    badge?: string;
-  }[];
+  items: NavItem[];
 }
 
 const navGroups: NavGroup[] = [
@@ -54,7 +56,12 @@ const navGroups: NavGroup[] = [
   },
 ];
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onMobileClose }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -64,37 +71,40 @@ export const Sidebar: React.FC = () => {
     navigate('/login');
   };
 
-  return (
-    <aside className="w-64 bg-white border-r border-slate-200/90 flex flex-col h-screen sticky top-0 select-none shrink-0 z-30">
+  const sidebarContent = (
+    <div className="flex flex-col h-full bg-white select-none">
       {/* Brand Header */}
-      <div className="h-16 px-5 border-b border-slate-200/80 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-[10px] bg-indigo-600 flex items-center justify-center text-white font-bold shadow-xs">
+      <div className="h-14 px-4 border-b border-gray-200 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white shrink-0 shadow-xs">
             <Layers className="w-4 h-4" />
           </div>
-          <div>
-            <h1 className="font-bold text-slate-900 text-sm tracking-tight leading-tight">
+          <div className="min-w-0">
+            <h1 className="font-semibold text-gray-900 text-sm tracking-tight leading-none truncate">
               Karishma Footwear
             </h1>
-            <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">
-              ERP ENTERPRISE
+            <p className="text-[10px] text-gray-500 font-medium tracking-wider uppercase mt-1">
+              ERP Enterprise
             </p>
           </div>
         </div>
 
-        <button
-          className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer"
-          title="Toggle view"
-        >
-          <PanelLeftClose className="w-3.5 h-3.5" />
-        </button>
+        {onMobileClose && (
+          <button
+            onClick={onMobileClose}
+            className="lg:hidden p-1.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            aria-label="Close sidebar"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      {/* Navigation Groups */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      {/* Navigation Links */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {navGroups.map((group) => (
           <div key={group.group} className="space-y-1">
-            <div className="px-3 pb-1 text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+            <div className="px-2.5 pb-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
               {group.group}
             </div>
             {group.items.map((item) => {
@@ -104,27 +114,28 @@ export const Sidebar: React.FC = () => {
                   key={item.to}
                   to={item.to}
                   end={item.to === '/'}
+                  onClick={() => onMobileClose?.()}
                   className={({ isActive }) =>
-                    `flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 ${
+                    `flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors duration-150 ${
                       isActive
-                        ? 'bg-indigo-50/80 text-indigo-700 font-semibold shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                        ? 'bg-primary-50 text-primary-700 font-semibold'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
                       <div className="flex items-center gap-2.5 truncate">
-                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-primary-600' : 'text-gray-400'}`} />
                         <span className="truncate">{item.label}</span>
                       </div>
 
                       {item.badge && (
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-medium font-mono ${
+                          className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-medium ${
                             isActive
-                              ? 'bg-indigo-100/80 text-indigo-800'
-                              : 'bg-slate-100 text-slate-500'
+                              ? 'bg-primary-100 text-primary-800'
+                              : 'bg-gray-100 text-gray-500'
                           }`}
                         >
                           {item.badge}
@@ -139,30 +150,31 @@ export const Sidebar: React.FC = () => {
         ))}
       </nav>
 
-      {/* Bottom User Area */}
-      <div className="p-3 border-t border-slate-200/80">
-        <div className="flex items-center justify-between p-2 rounded-[10px] hover:bg-slate-50 transition-colors duration-150">
+      {/* User Footer Profile */}
+      <div className="p-3 border-t border-gray-200">
+        <div className="flex items-center justify-between p-1.5 rounded-md hover:bg-gray-50 transition-colors duration-150">
           <button
             onClick={() => setIsProfileOpen(true)}
-            className="flex items-center gap-2.5 truncate cursor-pointer text-left flex-1 min-w-0"
+            className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-semibold text-xs shrink-0 border border-slate-200">
+            <div className="w-7 h-7 rounded-full bg-gray-900 text-white flex items-center justify-center font-medium text-xs shrink-0">
               {user ? user[0].toUpperCase() : 'A'}
             </div>
             <div className="truncate">
-              <p className="text-xs font-semibold text-slate-900 truncate">
+              <p className="text-xs font-medium text-gray-900 truncate">
                 {user || 'Administrator'}
               </p>
-              <p className="text-[10px] text-slate-400 truncate font-mono">
-                Site: mahi.local
+              <p className="text-[10px] text-gray-400 truncate font-mono">
+                mahi.local
               </p>
             </div>
           </button>
 
           <button
             onClick={handleLogout}
-            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors duration-150 cursor-pointer ml-1"
-            title="Sign Out"
+            className="p-1.5 text-gray-400 hover:text-error-600 hover:bg-error-50 rounded-md transition-colors duration-150 cursor-pointer ml-1"
+            title="Sign out"
+            aria-label="Sign out"
           >
             <LogOut className="w-3.5 h-3.5" />
           </button>
@@ -170,6 +182,28 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {isProfileOpen && <UserProfileModal onClose={() => setIsProfileOpen(false)} />}
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Fixed Sidebar */}
+      <aside className="hidden lg:flex flex-col w-60 h-screen sticky top-0 border-r border-gray-200 shrink-0 z-30">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer Overlay */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/30 backdrop-blur-[2px] transition-opacity"
+            onClick={onMobileClose}
+          />
+          <aside className="relative w-64 max-w-[80vw] h-full bg-white shadow-xl border-r border-gray-200 z-10 animate-in slide-in-from-left duration-200">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };

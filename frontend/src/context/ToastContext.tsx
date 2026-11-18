@@ -38,36 +38,48 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={{ showToast, dismissToast }}>
       {children}
 
-      {/* Floating Toast Container */}
+      {/* Floating Toast Notification Stack */}
       <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none select-none">
         {toasts.map((toast) => {
-          let bg = 'bg-white border-slate-200 text-slate-800';
-          let icon = <Info className="w-4 h-4 text-blue-500 shrink-0" />;
+          let icon = <Info className="w-4 h-4 text-primary-600 shrink-0 mt-0.5" />;
+          let borderAccent = 'border-l-4 border-l-primary-500';
 
           if (toast.type === 'success') {
-            bg = 'bg-emerald-950 border-emerald-800 text-white';
-            icon = <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />;
+            icon = <CheckCircle2 className="w-4 h-4 text-success-600 shrink-0 mt-0.5" />;
+            borderAccent = 'border-l-4 border-l-success-500';
           } else if (toast.type === 'error') {
-            bg = 'bg-rose-950 border-rose-800 text-white';
-            icon = <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />;
+            icon = <AlertCircle className="w-4 h-4 text-error-600 shrink-0 mt-0.5" />;
+            borderAccent = 'border-l-4 border-l-error-500';
           } else if (toast.type === 'warning') {
-            bg = 'bg-amber-950 border-amber-800 text-white';
-            icon = <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />;
+            icon = <AlertTriangle className="w-4 h-4 text-warning-600 shrink-0 mt-0.5" />;
+            borderAccent = 'border-l-4 border-l-warning-500';
           }
 
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto p-3.5 rounded-2xl border shadow-xl flex items-start gap-3 transition-all transform animate-in fade-in slide-in-from-top-2 ${bg}`}
+              className={`
+                pointer-events-auto p-3 bg-white rounded-lg border border-gray-200
+                shadow-md flex items-start gap-2.5 transition-all
+                animate-in fade-in slide-in-from-top-2 duration-150
+                ${borderAccent}
+              `}
             >
-              <div className="mt-0.5">{icon}</div>
-              <div className="flex-1 text-xs">
-                {toast.title && <p className="font-bold mb-0.5">{toast.title}</p>}
-                <p className="font-medium leading-relaxed opacity-90">{toast.message}</p>
+              {icon}
+              <div className="flex-1 min-w-0 text-xs">
+                {toast.title && (
+                  <p className="font-semibold text-gray-900 leading-tight mb-0.5">
+                    {toast.title}
+                  </p>
+                )}
+                <p className="text-gray-600 leading-relaxed break-words font-normal">
+                  {toast.message}
+                </p>
               </div>
               <button
                 onClick={() => dismissToast(toast.id)}
-                className="text-white/60 hover:text-white transition cursor-pointer p-0.5"
+                className="text-gray-400 hover:text-gray-600 transition-colors p-0.5 rounded cursor-pointer -mr-0.5"
+                aria-label="Dismiss notification"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
