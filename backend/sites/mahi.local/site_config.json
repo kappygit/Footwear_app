@@ -2,5 +2,6 @@
  "db_name": "_da8627e4787e18fa",
  "db_password": "z0hEpvMy8LH9IGEH",
  "db_type": "mariadb",
- "developer_mode": 1
+ "developer_mode": 1,
+ "encryption_key": "H1NsIKs9gY9bjD7TWqDuqeVDzmBJsZCXqqa9PJV0RIs="
 }

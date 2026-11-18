@@ -60,3 +60,73 @@
 2026-11-17 05:26:21,538 INFO /home/subhash/.local/bin/bench socketio
 2026-11-17 05:26:21,542 INFO /home/subhash/.local/bin/bench worker
 2026-11-17 05:26:21,552 INFO /home/subhash/.local/bin/bench schedule
+2026-11-17 05:43:38,481 INFO /home/subhash/.local/bin/bench --site mahi.local list-apps
+2026-11-17 05:48:01,176 INFO /home/subhash/.local/bin/bench --site mahi.local execute frappe.get_all --args ('Product',)
+2026-11-17 05:48:01,916 INFO /home/subhash/.local/bin/bench --site mahi.local execute frappe.get_all --args ('product size',)
+2026-11-17 05:48:02,592 INFO /home/subhash/.local/bin/bench --site mahi.local execute frappe.get_all --args ('meet',)
+2026-11-17 05:48:44,511 INFO /home/subhash/.local/bin/bench --site mahi.local execute delete_prototypes.delete_prototypes
+2026-11-17 05:49:36,861 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.cleanup.delete_prototypes
+2026-11-17 05:50:59,571 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase1.create_color_master
+2026-11-17 05:51:07,755 INFO /home/subhash/.local/bin/bench --site mahi.local migrate
+2026-11-17 05:52:31,986 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase1.create_color_master
+2026-11-17 05:54:22,269 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_modules.setup_modules_and_roles
+2026-11-17 05:55:28,114 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase1.create_color_master
+2026-11-17 05:59:15,419 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase1.build_phase1
+2026-11-17 06:00:01,951 INFO /home/subhash/.local/bin/bench --verbose --site all backup
+2026-11-17 06:01:31,686 INFO /home/subhash/.local/bin/bench --site mahi.local execute frappe.db.get_list --args ('Workspace', {'fields': ['name', 'module', 'title']})
+2026-11-17 06:04:06,415 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_workspace.setup_workspace
+2026-11-17 06:05:08,960 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.seed_and_test.seed_and_test
+2026-11-17 06:05:48,953 INFO /home/subhash/.local/bin/bench --site mahi.local clear-cache
+2026-11-17 06:05:49,937 INFO /home/subhash/.local/bin/bench --site mahi.local migrate
+2026-11-17 06:16:14,759 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase2.build_phase2_doctypes
+2026-11-17 06:17:32,567 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase2.build_phase2_doctypes
+2026-11-17 06:29:47,126 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_workspace.update_workspace
+2026-11-17 06:30:27,627 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase2_workflows.run_tests
+2026-11-17 06:31:43,537 INFO /home/subhash/.local/bin/bench --site mahi.local migrate
+2026-11-17 06:31:47,040 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase2_workflows.run_tests
+2026-11-17 06:40:42,002 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase3.build_phase3_doctypes
+2026-11-17 06:45:28,477 INFO /home/subhash/.local/bin/bench --site mahi.local migrate
+2026-11-17 06:45:31,741 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_workspace.update_workspace
+2026-11-17 06:45:32,671 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase3_workflows.run_tests
+2026-11-17 06:46:06,804 INFO /home/subhash/.local/bin/bench --site mahi.local migrate
+2026-11-17 06:46:09,459 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_workspace.update_workspace
+2026-11-17 06:46:10,446 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase3_workflows.run_tests
+2026-11-17 06:46:41,303 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase3_workflows.run_tests
+2026-11-17 06:48:30,054 INFO /home/subhash/.local/bin/bench --site mahi.local execute check_lead.check
+2026-11-17 06:49:50,328 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase4.build_phase4_doctypes
+2026-11-17 06:52:17,184 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_phase4.build_phase4_doctypes
+2026-11-17 06:57:48,341 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.seed_phase4.seed_crm_data
+2026-11-17 06:57:49,193 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_workspace.update_workspace
+2026-11-17 06:58:36,592 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase4_workflows.run_phase4_tests
+2026-11-17 07:00:18,208 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase4_workflows.run_phase4_tests
+2026-11-17 07:01:10,052 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase4_workflows.run_phase4_tests
+2026-11-17 07:02:38,516 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase4_workflows.run_phase4_tests
+2026-11-17 07:04:05,182 INFO /home/subhash/.local/bin/bench --site mahi.local run-script /tmp/inspect_reports.py
+2026-11-17 07:04:54,090 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_reports.setup_query_reports
+2026-11-17 07:05:17,456 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.setup_workspace.update_workspace
+2026-11-17 07:05:56,316 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase2_workflows.run_inventory_tests
+2026-11-17 07:06:16,695 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase2_workflows.run_tests
+2026-11-17 07:06:17,708 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase3_workflows.run_phase3_tests
+2026-11-17 07:06:35,982 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase2_workflows.run_tests
+2026-11-17 07:06:36,790 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase3_workflows.run_tests
+2026-11-17 07:06:37,570 INFO /home/subhash/.local/bin/bench --site mahi.local execute mahi.test_phase4_workflows.run_phase4_tests
+2026-11-17 07:24:29,758 INFO /home/subhash/.local/bin/bench --site mahi.local execute frappe.db.get_list --args ('User', {'fields': ['name', 'email', 'enabled', 'first_name'], 'filters': {'enabled': 1}})
+2026-11-17 07:24:56,387 INFO /home/subhash/.local/bin/bench --site mahi.local execute frappe.get_all --args ('User',)
+2026-11-17 08:29:28,466 INFO /home/subhash/.local/bin/bench --site mahi.local backup --with-files --backup-path /home/subhash/mahi/backups
+2026-11-17 08:44:31,836 INFO /home/subhash/.local/bin/bench --site mahi.local execute /tmp/inspect_doctypes.py
+2026-11-17 11:37:22,202 INFO /home/subhash/.local/bin/bench start
+2026-11-17 11:37:22,859 INFO /home/subhash/.local/bin/bench worker
+2026-11-17 11:37:22,863 INFO /home/subhash/.local/bin/bench schedule
+2026-11-17 11:37:22,902 INFO /home/subhash/.local/bin/bench watch
+2026-11-17 11:37:22,911 INFO /home/subhash/.local/bin/bench serve --port 8000
+2026-11-17 11:37:22,968 INFO /home/subhash/.local/bin/bench socketio
+2026-11-17 12:00:01,624 INFO /home/subhash/.local/bin/bench --verbose --site all backup
+2026-11-18 04:12:08,213 INFO /home/subhash/.local/bin/bench start
+2026-11-18 04:12:08,814 INFO /home/subhash/.local/bin/bench socketio
+2026-11-18 04:12:08,817 INFO /home/subhash/.local/bin/bench serve --port 8000
+2026-11-18 04:12:08,824 INFO /home/subhash/.local/bin/bench watch
+2026-11-18 04:12:08,827 INFO /home/subhash/.local/bin/bench worker
+2026-11-18 04:12:08,832 INFO /home/subhash/.local/bin/bench schedule
+2026-11-18 05:39:13,234 INFO /home/subhash/.local/bin/bench start
+2026-11-18 05:39:23,630 INFO /home/subhash/.local/bin/bench start
+2026-11-18 06:00:01,511 INFO /home/subhash/.local/bin/bench --verbose --site all backup

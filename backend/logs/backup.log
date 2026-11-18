@@ -10,3 +10,21 @@ Backup Summary for mahi.local at 2026-11-16 11:30:09.650271
 Config  : ./mahi.local/private/backups/20261116_113007-mahi_local-site_config_backup.json 116.0B
 Database: ./mahi.local/private/backups/20261116_113007-mahi_local-database.sql.gz         249.3KiB
 Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261117_113002-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-17 11:30:02.661911
+Config  : ./mahi.local/private/backups/20261117_113002-mahi_local-site_config_backup.json 116.0B
+Database: ./mahi.local/private/backups/20261117_113002-mahi_local-database.sql.gz         257.4KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261117_173001-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-17 17:30:02.712578
+Config  : ./mahi.local/private/backups/20261117_173001-mahi_local-site_config_backup.json 116.0B
+Database: ./mahi.local/private/backups/20261117_173001-mahi_local-database.sql.gz         329.8KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261118_113001-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-18 11:30:02.807314
+Config  : ./mahi.local/private/backups/20261118_113001-mahi_local-site_config_backup.json 116.0B
+Database: ./mahi.local/private/backups/20261118_113001-mahi_local-database.sql.gz         339.3KiB
+Backup for Site mahi.local has been successfully completed
