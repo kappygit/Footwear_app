@@ -321,8 +321,9 @@ export const SalesPage: React.FC = () => {
       await apiClient.post('/api/resource/Sales Invoice', {
         distributor: fullQ.distributor,
         quotation_reference: fullQ.name,
+        godown: selectedGodown || 'Main Godown (Central)',
         invoice_date: invoiceDateStr,
-        posting_time: '12:00:00',
+        posting_time: new Date().toTimeString().split(' ')[0],
         due_date: dueDateStr,
         credit_days: creditDays,
         is_gst_invoice: fullQ.is_gst_invoice,
@@ -341,10 +342,7 @@ export const SalesPage: React.FC = () => {
         items: invItems,
       });
 
-      await apiClient.put(`/api/resource/Distributor Quotation/${fullQ.name}`, {
-        status: 'Converted',
-      });
-
+      // Backend SalesInvoice.on_submit() automatically marks Quotation status = "Converted"
       showToast(`Quotation ${fullQ.name} converted to official Tax Invoice!`, 'success', 'Invoice Converted');
       fetchSales();
     } catch (err: any) {

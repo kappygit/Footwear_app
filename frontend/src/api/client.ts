@@ -29,10 +29,13 @@ export function parseFrappeError(error: any): string {
     return data.message.replace(/<[^>]*>?/gm, '');
   }
 
-  // 3. Check for data.exception
+  // 3. Check for data.exception or data.exc_type
   if (data.exception && typeof data.exception === 'string') {
     const parts = data.exception.split(':');
     return parts.length > 1 ? parts.slice(1).join(':').trim() : data.exception;
+  }
+  if (data.exc_type && typeof data.exc_type === 'string') {
+    return data.exc_type;
   }
 
   return 'Server returned error status ' + (error.response?.status || '');
