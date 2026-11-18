@@ -24,10 +24,10 @@ const DEFAULT_VENDORS = [
 ];
 
 const DEFAULT_VARIANTS = [
-  { name: 'VAR-00001', variant_name: 'KF-102 Sport Sandal Black 8', item_code: 'KF-102-BLK-8', purchase_price: 350 },
-  { name: 'VAR-00002', variant_name: 'KF-102 Sport Sandal Brown 9', item_code: 'KF-102-BRN-9', purchase_price: 350 },
-  { name: 'VAR-00003', variant_name: 'KF-205 Daily Slider Tan 7', item_code: 'KF-205-TAN-7', purchase_price: 420 },
-  { name: 'VAR-00004', variant_name: 'KF-301 Classic Formal Black 8', item_code: 'KF-301-BLK-8', purchase_price: 520 },
+  { name: 'KF-101-Black-10', variant_name: 'KF-101 - Black - Size 10', item_code: 'KF-101-Black-10', product_design: 'KF-101', purchase_price: 450 },
+  { name: 'KF-101-Black-9', variant_name: 'KF-101 - Black - Size 9', item_code: 'KF-101-Black-9', product_design: 'KF-101', purchase_price: 450 },
+  { name: 'KF-101-Tan-8', variant_name: 'KF-101 - Tan - Size 8', item_code: 'KF-101-Tan-8', product_design: 'KF-101', purchase_price: 450 },
+  { name: 'KF-101-Brown-8', variant_name: 'KF-101 - Brown - Size 8', item_code: 'KF-101-Brown-8', product_design: 'KF-101', purchase_price: 450 },
 ];
 
 export const ProcurementPage: React.FC = () => {
@@ -92,7 +92,7 @@ export const ProcurementPage: React.FC = () => {
           '/api/resource/Goods Receipt Note?fields=["name","vendor","vendor_name","purchase_order","godown","posting_date","total_received_pairs","total_accepted_pairs","total_rejected_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
         ),
         apiClient.get(
-          '/api/resource/Purchase Order?fields=["name","vendor","vendor_name","transaction_date","expected_delivery_date","godown","total_ordered_pairs","grand_total","status","docstatus"]&limit_page_length=50&order_by=creation desc'
+          '/api/resource/Purchase Order?fields=["name","vendor","vendor_name","po_date","expected_delivery_date","target_godown","total_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
         ),
         apiClient.get(
           '/api/resource/Vendor?fields=["name","vendor_name","contact_person","mobile","city","gst_number","credit_days"]&limit_page_length=50'
@@ -102,30 +102,38 @@ export const ProcurementPage: React.FC = () => {
         ),
         apiClient.get('/api/resource/Godown?fields=["name","godown_name"]&limit_page_length=20'),
         apiClient.get(
-          '/api/resource/Product Variant?fields=["name","variant_name","item_code","barcode","purchase_price"]&limit_page_length=100'
+          '/api/resource/Product Variant?fields=["name","variant_name","item_code","barcode","purchase_price","product_design"]&limit_page_length=100'
         ),
       ]);
 
       if (grnRes.status === 'fulfilled') setGrns(grnRes.value.data.data || []);
       if (poRes.status === 'fulfilled') setPos(poRes.value.data.data || []);
       if (venRes.status === 'fulfilled' && venRes.value.data.data?.length > 0) {
-        setVendors(venRes.value.data.data);
-        setPoVendor((prev) => prev || venRes.value.data.data[0].name);
-        setGrnVendor((prev) => prev || venRes.value.data.data[0].name);
-        setRetVendor((prev) => prev || venRes.value.data.data[0].name);
+        const loaded = venRes.value.data.data;
+        setVendors(loaded);
+        setPoVendor((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        setGrnVendor((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        setRetVendor((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
       }
       if (retRes.status === 'fulfilled') setReturns(retRes.value.data.data || []);
       if (godRes.status === 'fulfilled' && godRes.value.data.data?.length > 0) {
-        setGodowns(godRes.value.data.data);
-        setPoGodown((prev) => prev || godRes.value.data.data[0].name);
-        setGrnGodown((prev) => prev || godRes.value.data.data[0].name);
-        setRetGodown((prev) => prev || godRes.value.data.data[0].name);
+        const loaded = godRes.value.data.data;
+        setGodowns(loaded);
+        setPoGodown((prev) => (loaded.some((g: any) => g.name === prev) ? prev : loaded[0].name));
+        setGrnGodown((prev) => (loaded.some((g: any) => g.name === prev) ? prev : loaded[0].name));
+        setRetGodown((prev) => (loaded.some((g: any) => g.name === prev) ? prev : loaded[0].name));
       }
       if (varRes.status === 'fulfilled' && varRes.value.data.data?.length > 0) {
-        setVariants(varRes.value.data.data);
-        setPoVariant((prev) => prev || varRes.value.data.data[0].name);
-        setGrnVariant((prev) => prev || varRes.value.data.data[0].name);
-        setRetVariant((prev) => prev || varRes.value.data.data[0].name);
+        const loaded = varRes.value.data.data;
+        setVariants(loaded);
+        setPoVariant((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        setGrnVariant((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        setRetVariant((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        if (loaded[0].purchase_price) {
+          setPoRate(String(loaded[0].purchase_price));
+          setGrnRate(String(loaded[0].purchase_price));
+          setRetRate(String(loaded[0].purchase_price));
+        }
       }
     } catch (err) {
       console.error('Failed to load procurement data:', err);
@@ -207,19 +215,17 @@ export const ProcurementPage: React.FC = () => {
 
       await apiClient.post('/api/resource/Purchase Order', {
         vendor: poVendor,
-        godown: poGodown,
-        transaction_date: todayDate,
+        target_godown: poGodown,
+        po_date: todayDate,
         expected_delivery_date: poDeliveryDate || undefined,
-        total_ordered_pairs: pairs,
-        grand_total: amount,
         status: 'Submitted',
         docstatus: 1,
         items: [
           {
+            product_design: v?.product_design || 'KF-101',
             product_variant: poVariant,
-            item_name: v?.variant_name || poVariant,
-            ordered_pairs: pairs,
-            purchase_rate: rate,
+            total_pairs: pairs,
+            rate_per_pair: rate,
             amount: amount,
           },
         ],
@@ -251,6 +257,7 @@ export const ProcurementPage: React.FC = () => {
     setSubmitting(true);
     try {
       const todayDate = new Date().toISOString().split('T')[0];
+      const nowTimeStr = new Date().toTimeString().split(' ')[0];
       const amount = accPairs * rate;
       const v = variants.find((item) => item.name === grnVariant);
 
@@ -259,6 +266,7 @@ export const ProcurementPage: React.FC = () => {
         purchase_order: grnPoRef || undefined,
         godown: grnGodown,
         posting_date: todayDate,
+        posting_time: nowTimeStr,
         total_received_pairs: recPairs,
         total_accepted_pairs: accPairs,
         total_rejected_pairs: rejPairs,
@@ -272,7 +280,7 @@ export const ProcurementPage: React.FC = () => {
             received_pairs: recPairs,
             accepted_pairs: accPairs,
             rejected_pairs: rejPairs,
-            purchase_rate: rate,
+            rate_per_pair: rate,
             amount: amount,
           },
         ],
@@ -301,6 +309,7 @@ export const ProcurementPage: React.FC = () => {
     setSubmitting(true);
     try {
       const todayDate = new Date().toISOString().split('T')[0];
+      const nowTimeStr = new Date().toTimeString().split(' ')[0];
       const amount = pairs * rate;
       const v = variants.find((item) => item.name === retVariant);
 
@@ -308,6 +317,7 @@ export const ProcurementPage: React.FC = () => {
         vendor: retVendor,
         godown: retGodown,
         return_date: todayDate,
+        posting_time: nowTimeStr,
         return_reason: retReason,
         remarks: retNotes,
         total_return_pairs: pairs,
@@ -317,8 +327,8 @@ export const ProcurementPage: React.FC = () => {
           {
             product_variant: retVariant,
             item_name: v?.variant_name || retVariant,
-            return_pairs: pairs,
-            purchase_rate: rate,
+            return_qty: pairs,
+            rate_per_pair: rate,
             amount: amount,
           },
         ],
@@ -563,19 +573,19 @@ export const ProcurementPage: React.FC = () => {
                         {p.vendor_name || p.vendor}
                       </td>
                       <td className="py-3.5 px-6 text-slate-600">
-                        {p.godown}
+                        {p.target_godown || p.godown}
                       </td>
                       <td className="py-3.5 px-6 text-slate-500 tabular-nums">
-                        {p.transaction_date}
+                        {p.po_date || p.transaction_date}
                       </td>
                       <td className="py-3.5 px-6 text-slate-500 tabular-nums">
                         {p.expected_delivery_date || '—'}
                       </td>
                       <td className="py-3.5 px-6 text-right font-semibold text-slate-900 tabular-nums">
-                        {p.total_ordered_pairs} prs
+                        {p.total_pairs || p.total_ordered_pairs} prs
                       </td>
                       <td className="py-3.5 px-6 text-right font-semibold text-slate-900 tabular-nums">
-                        ₹{Number(p.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        ₹{Number(p.total_amount || p.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </td>
                       <td className="py-3.5 px-6 text-center">
                         <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200/60">

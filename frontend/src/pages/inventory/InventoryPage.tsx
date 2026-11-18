@@ -10,6 +10,11 @@ import {
   Send,
   RefreshCw,
   CheckCircle2,
+  History,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Filter,
+  Search,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -22,10 +27,10 @@ const DEFAULT_GODOWNS = [
 ];
 
 const DEFAULT_VARIANTS = [
-  { name: 'VAR-00001', variant_name: 'KF-102 Sport Sandal Black 8', item_code: 'KF-102-BLK-8', selling_price: 650 },
-  { name: 'VAR-00002', variant_name: 'KF-102 Sport Sandal Brown 9', item_code: 'KF-102-BRN-9', selling_price: 650 },
-  { name: 'VAR-00003', variant_name: 'KF-205 Daily Slider Tan 7', item_code: 'KF-205-TAN-7', selling_price: 550 },
-  { name: 'VAR-00004', variant_name: 'KF-301 Classic Formal Black 8', item_code: 'KF-301-BLK-8', selling_price: 850 },
+  { name: 'KF-101-Black-10', variant_name: 'KF-101 - Black - Size 10', item_code: 'KF-101-Black-10', selling_price: 650 },
+  { name: 'KF-101-Black-9', variant_name: 'KF-101 - Black - Size 9', item_code: 'KF-101-Black-9', selling_price: 650 },
+  { name: 'KF-101-Tan-8', variant_name: 'KF-101 - Tan - Size 8', item_code: 'KF-101-Tan-8', selling_price: 650 },
+  { name: 'KF-101-Brown-8', variant_name: 'KF-101 - Brown - Size 8', item_code: 'KF-101-Brown-8', selling_price: 650 },
 ];
 
 const DEFAULT_DISTRIBUTORS = [
@@ -36,12 +41,16 @@ const DEFAULT_DISTRIBUTORS = [
 
 export const InventoryPage: React.FC = () => {
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<'stock' | 'dispatch'>('stock');
+  const [activeTab, setActiveTab] = useState<'stock' | 'ledger' | 'dispatch'>('stock');
   const [stockList, setStockList] = useState<any[]>([]);
   const [godowns, setGodowns] = useState<any[]>(DEFAULT_GODOWNS);
   const [variants, setVariants] = useState<any[]>(DEFAULT_VARIANTS);
   const [distributors, setDistributors] = useState<any[]>(DEFAULT_DISTRIBUTORS);
   const [dispatches, setDispatches] = useState<any[]>([]);
+  const [ledgerEntries, setLedgerEntries] = useState<any[]>([]);
+  const [ledgerGodownFilter, setLedgerGodownFilter] = useState('ALL');
+  const [ledgerVoucherFilter, setLedgerVoucherFilter] = useState('ALL');
+  const [ledgerSearch, setLedgerSearch] = useState('');
   const [barcodeInput, setBarcodeInput] = useState('');
   const [barcodeResult, setBarcodeResult] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,7 +79,7 @@ export const InventoryPage: React.FC = () => {
   const fetchStock = async () => {
     setLoading(true);
     try {
-      const [stockRes, godownsRes, variantsRes, distRes, dispRes] = await Promise.allSettled([
+      const [stockRes, godownsRes, variantsRes, distRes, dispRes, ledgerRes] = await Promise.allSettled([
         apiClient.get(
           '/api/resource/Godown Stock?fields=["name","godown","product_variant","item_code","current_qty","minimum_stock_level","last_updated"]&limit_page_length=100'
         ),
@@ -82,6 +91,9 @@ export const InventoryPage: React.FC = () => {
         apiClient.get(
           '/api/resource/Distributor Dispatch?fields=["name","distributor","distributor_name","dispatch_date","godown","transporter_name","vehicle_no","lr_no","total_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
         ),
+        apiClient.get(
+          '/api/resource/Stock Ledger Entry?fields=["name","posting_date","posting_time","product_variant","item_code","godown","actual_qty","qty_after_transaction","valuation_rate","voucher_type","voucher_no","remarks"]&order_by=creation desc&limit_page_length=100'
+        ),
       ]);
 
       if (stockRes.status === 'fulfilled') setStockList(stockRes.value.data.data || []);
@@ -89,17 +101,20 @@ export const InventoryPage: React.FC = () => {
         setGodowns(godownsRes.value.data.data);
       }
       if (variantsRes.status === 'fulfilled' && variantsRes.value.data.data?.length > 0) {
-        setVariants(variantsRes.value.data.data);
-        setSelectedVariant((prev) => prev || variantsRes.value.data.data[0].name);
-        setDispVariant((prev) => prev || variantsRes.value.data.data[0].name);
-        setDispRate(String(variantsRes.value.data.data[0].selling_price || 650));
+        const loaded = variantsRes.value.data.data;
+        setVariants(loaded);
+        setSelectedVariant((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        setDispVariant((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        setDispRate(String(loaded[0].selling_price || 650));
       }
       if (distRes.status === 'fulfilled' && distRes.value.data.data?.length > 0) {
-        setDistributors(distRes.value.data.data);
-        setDispDistributor((prev) => prev || distRes.value.data.data[0].name);
-        setDispCity(distRes.value.data.data[0].city || 'Ahmedabad');
+        const loaded = distRes.value.data.data;
+        setDistributors(loaded);
+        setDispDistributor((prev) => (loaded.some((d: any) => d.name === prev) ? prev : loaded[0].name));
+        setDispCity(loaded[0].city || 'Ahmedabad');
       }
       if (dispRes.status === 'fulfilled') setDispatches(dispRes.value.data.data || []);
+      if (ledgerRes.status === 'fulfilled') setLedgerEntries(ledgerRes.value.data.data || []);
     } catch (err) {
       console.error('Failed to load godown stock:', err);
     } finally {
@@ -272,23 +287,21 @@ export const InventoryPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          {activeTab === 'stock' ? (
-            <button
-              onClick={() => setIsTransferOpen(true)}
-              className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <ArrowRightLeft className="w-4 h-4" />
-              <span>Inter-Godown Transfer</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => setIsDispatchOpen(true)}
-              className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <Send className="w-4 h-4" />
-              <span>New Outward Dispatch</span>
-            </button>
-          )}
+          <button
+            onClick={() => setIsTransferOpen(true)}
+            className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            <ArrowRightLeft className="w-4 h-4" />
+            <span>Inter-Godown Transfer</span>
+          </button>
+
+          <button
+            onClick={() => setIsDispatchOpen(true)}
+            className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            <Send className="w-4 h-4" />
+            <span>New Outward Dispatch</span>
+          </button>
 
           <button
             onClick={fetchStock}
@@ -296,7 +309,7 @@ export const InventoryPage: React.FC = () => {
             className="h-10 px-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-[10px] text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-600' : 'text-slate-500'}`} />
-            <span>Refresh Stock</span>
+            <span>Refresh</span>
           </button>
         </div>
       </div>
@@ -394,6 +407,18 @@ export const InventoryPage: React.FC = () => {
         </button>
 
         <button
+          onClick={() => setActiveTab('ledger')}
+          className={`flex items-center gap-2 px-4 py-3 border-b-2 transition-all duration-150 cursor-pointer ${
+            activeTab === 'ledger'
+              ? 'border-indigo-600 text-indigo-700 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <History className="w-4 h-4" />
+          <span>Stock Movement Ledger ({ledgerEntries.length})</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('dispatch')}
           className={`flex items-center gap-2 px-4 py-3 border-b-2 transition-all duration-150 cursor-pointer ${
             activeTab === 'dispatch'
@@ -479,7 +504,208 @@ export const InventoryPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: OUTWARD DISPATCHES TABLE */}
+      {/* TAB 2: STOCK LEDGER & TRANSACTION HISTORY */}
+      {activeTab === 'ledger' && (
+        <div className="space-y-4">
+          {/* Controls Bar: Filters and Search */}
+          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                <Filter className="w-3.5 h-3.5" />
+                <span>Filters:</span>
+              </div>
+
+              {/* Godown Filter */}
+              <select
+                value={ledgerGodownFilter}
+                onChange={(e) => setLedgerGodownFilter(e.target.value)}
+                className="h-9 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all cursor-pointer font-medium"
+              >
+                <option value="ALL">All Godowns</option>
+                {godowns.map((g) => (
+                  <option key={g.name} value={g.name}>
+                    {g.godown_name || g.name}
+                  </option>
+                ))}
+              </select>
+
+              {/* Voucher Type Filter */}
+              <select
+                value={ledgerVoucherFilter}
+                onChange={(e) => setLedgerVoucherFilter(e.target.value)}
+                className="h-9 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all cursor-pointer font-medium"
+              >
+                <option value="ALL">All Voucher Types</option>
+                <option value="Goods Receipt Note">Goods Receipt Note (+ Inward)</option>
+                <option value="Sales Invoice">Sales Invoice (- Sale)</option>
+                <option value="Godown Transfer">Godown Transfer (⇄ Transfer)</option>
+                <option value="Distributor Dispatch">Distributor Dispatch (- Dispatch)</option>
+                <option value="Vendor Return">Vendor Return (- Return)</option>
+              </select>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative max-w-xs w-full">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search SKU, Voucher #, remarks..."
+                value={ledgerSearch}
+                onChange={(e) => setLedgerSearch(e.target.value)}
+                className="w-full h-9 pl-8 pr-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Ledger Table */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                    <th className="py-3.5 px-6 font-semibold">Posting Time</th>
+                    <th className="py-3.5 px-6 font-semibold">Movement Type</th>
+                    <th className="py-3.5 px-6 font-semibold">Voucher Ref</th>
+                    <th className="py-3.5 px-6 font-semibold">Godown</th>
+                    <th className="py-3.5 px-6 font-semibold">Product Variant / SKU</th>
+                    <th className="py-3.5 px-6 font-semibold text-right">Stock Change</th>
+                    <th className="py-3.5 px-6 font-semibold text-right">Balance After</th>
+                    <th className="py-3.5 px-6 font-semibold">Audit Remarks</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={8} className="py-12 text-center text-slate-400">
+                        Loading transaction history...
+                      </td>
+                    </tr>
+                  ) : ledgerEntries.filter((item) => {
+                      if (ledgerGodownFilter !== 'ALL' && item.godown !== ledgerGodownFilter) return false;
+                      if (ledgerVoucherFilter !== 'ALL' && item.voucher_type !== ledgerVoucherFilter) return false;
+                      if (ledgerSearch.trim()) {
+                        const q = ledgerSearch.toLowerCase();
+                        const s1 = (item.product_variant || '').toLowerCase();
+                        const s2 = (item.voucher_no || '').toLowerCase();
+                        const s3 = (item.remarks || '').toLowerCase();
+                        if (!s1.includes(q) && !s2.includes(q) && !s3.includes(q)) return false;
+                      }
+                      return true;
+                    }).length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-12 text-center text-slate-400">
+                        No stock movement records match the selected filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    ledgerEntries
+                      .filter((item) => {
+                        if (ledgerGodownFilter !== 'ALL' && item.godown !== ledgerGodownFilter) return false;
+                        if (ledgerVoucherFilter !== 'ALL' && item.voucher_type !== ledgerVoucherFilter) return false;
+                        if (ledgerSearch.trim()) {
+                          const q = ledgerSearch.toLowerCase();
+                          const s1 = (item.product_variant || '').toLowerCase();
+                          const s2 = (item.voucher_no || '').toLowerCase();
+                          const s3 = (item.remarks || '').toLowerCase();
+                          if (!s1.includes(q) && !s2.includes(q) && !s3.includes(q)) return false;
+                        }
+                        return true;
+                      })
+                      .map((entry) => {
+                        const isPlus = (entry.actual_qty || 0) > 0;
+                        return (
+                          <tr key={entry.name} className="hover:bg-slate-50/80 transition-colors duration-150">
+                            <td className="py-3.5 px-6 text-slate-500 font-mono text-[11px] tabular-nums whitespace-nowrap">
+                              <div>{entry.posting_date}</div>
+                              <div className="text-[10px] text-slate-400">{entry.posting_time || '12:00:00'}</div>
+                            </td>
+
+                            <td className="py-3.5 px-6 whitespace-nowrap">
+                              {entry.voucher_type === 'Goods Receipt Note' ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                  <ArrowDownLeft className="w-3 h-3 text-emerald-600" />
+                                  Purchase Inward
+                                </span>
+                              ) : entry.voucher_type === 'Sales Invoice' ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/60">
+                                  <ArrowUpRight className="w-3 h-3 text-rose-600" />
+                                  Sales Invoice
+                                </span>
+                              ) : entry.voucher_type === 'Godown Transfer' ? (
+                                isPlus ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200/60">
+                                    <ArrowRightLeft className="w-3 h-3 text-sky-600" />
+                                    Transfer In (+)
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/60">
+                                    <ArrowRightLeft className="w-3 h-3 text-amber-600" />
+                                    Transfer Out (-)
+                                  </span>
+                                )
+                              ) : entry.voucher_type === 'Distributor Dispatch' ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200/60">
+                                  <Truck className="w-3 h-3 text-purple-600" />
+                                  Dispatch Challan
+                                </span>
+                              ) : entry.voucher_type === 'Vendor Return' ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/60">
+                                  <ArrowUpRight className="w-3 h-3 text-rose-600" />
+                                  Vendor Return
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">
+                                  {entry.voucher_type}
+                                </span>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-6 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                              {entry.voucher_no}
+                            </td>
+
+                            <td className="py-3.5 px-6 font-medium text-slate-800 whitespace-nowrap">
+                              {entry.godown}
+                            </td>
+
+                            <td className="py-3.5 px-6 text-slate-700">
+                              <div className="font-mono font-medium text-slate-900">{entry.product_variant}</div>
+                              {entry.item_code && entry.item_code !== entry.product_variant && (
+                                <div className="text-[10px] text-slate-400 font-mono">{entry.item_code}</div>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums border ${
+                                  isPlus
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                                    : 'bg-rose-50 text-rose-700 border-rose-200/80'
+                                }`}
+                              >
+                                {isPlus ? `+${entry.actual_qty}` : `${entry.actual_qty}`} prs
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-6 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                              {entry.qty_after_transaction} prs
+                            </td>
+
+                            <td className="py-3.5 px-6 text-slate-600 max-w-xs truncate" title={entry.remarks || ''}>
+                              {entry.remarks || '—'}
+                            </td>
+                          </tr>
+                        );
+                      })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: OUTWARD DISPATCHES TABLE */}
       {activeTab === 'dispatch' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
           <div className="overflow-x-auto">

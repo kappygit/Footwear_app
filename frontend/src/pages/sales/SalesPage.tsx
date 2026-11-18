@@ -20,11 +20,17 @@ const DEFAULT_DISTRIBUTORS = [
   { name: 'DST-00003', distributor_name: 'Bharat Footwear Store', city: 'Rajkot', credit_days: 30, gst_number: '24AAACB9012C1Z8' },
 ];
 
+const DEFAULT_GODOWNS = [
+  { name: 'Main Godown (Central)', godown_name: 'Main Godown (Central)' },
+  { name: 'Godown 2 (North)', godown_name: 'Godown 2 (North)' },
+  { name: 'Godown 3 (South)', godown_name: 'Godown 3 (South)' },
+];
+
 const DEFAULT_VARIANTS = [
-  { name: 'VAR-00001', variant_name: 'KF-102 Sport Sandal Black 8', item_code: 'KF-102-BLK-8', selling_price: 650 },
-  { name: 'VAR-00002', variant_name: 'KF-102 Sport Sandal Brown 9', item_code: 'KF-102-BRN-9', selling_price: 650 },
-  { name: 'VAR-00003', variant_name: 'KF-205 Daily Slider Tan 7', item_code: 'KF-205-TAN-7', selling_price: 550 },
-  { name: 'VAR-00004', variant_name: 'KF-301 Classic Formal Black 8', item_code: 'KF-301-BLK-8', selling_price: 850 },
+  { name: 'KF-101-Black-10', variant_name: 'KF-101 - Black - Size 10', item_code: 'KF-101-Black-10', selling_price: 650 },
+  { name: 'KF-101-Black-9', variant_name: 'KF-101 - Black - Size 9', item_code: 'KF-101-Black-9', selling_price: 650 },
+  { name: 'KF-101-Tan-8', variant_name: 'KF-101 - Tan - Size 8', item_code: 'KF-101-Tan-8', selling_price: 650 },
+  { name: 'KF-101-Brown-8', variant_name: 'KF-101 - Brown - Size 8', item_code: 'KF-101-Brown-8', selling_price: 650 },
 ];
 
 export const SalesPage: React.FC = () => {
@@ -33,6 +39,7 @@ export const SalesPage: React.FC = () => {
   const [quotations, setQuotations] = useState<any[]>([]);
   const [distributors, setDistributors] = useState<any[]>(DEFAULT_DISTRIBUTORS);
   const [variants, setVariants] = useState<any[]>(DEFAULT_VARIANTS);
+  const [godowns, setGodowns] = useState<any[]>(DEFAULT_GODOWNS);
   const [setTypes, setSetTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,6 +49,7 @@ export const SalesPage: React.FC = () => {
   // New Invoice Modal
   const [isNewInvoiceOpen, setIsNewInvoiceOpen] = useState(false);
   const [selectedDistributor, setSelectedDistributor] = useState(DEFAULT_DISTRIBUTORS[0].name);
+  const [selectedGodown, setSelectedGodown] = useState('Main Godown (Central)');
   const [taxType, setTaxType] = useState('Intra-State (CGST + SGST)');
   const [selectedVariant, setSelectedVariant] = useState(DEFAULT_VARIANTS[0].name);
   const [billedPairs, setBilledPairs] = useState('30');
@@ -62,9 +70,9 @@ export const SalesPage: React.FC = () => {
   const fetchSales = async () => {
     setLoading(true);
     try {
-      const [invRes, qtnRes, distRes, varRes, setRes] = await Promise.allSettled([
+      const [invRes, qtnRes, distRes, varRes, setRes, godRes] = await Promise.allSettled([
         apiClient.get(
-          '/api/resource/Sales Invoice?fields=["name","distributor","distributor_name","invoice_date","due_date","credit_days","tax_type","is_gst_invoice","cgst_amount","sgst_amount","igst_amount","net_total","total_pairs","grand_total","paid_amount","outstanding_amount","status","reminder_status","whatsapp_message_preview","quotation_reference"]&limit_page_length=50&order_by=creation desc'
+          '/api/resource/Sales Invoice?fields=["name","distributor","distributor_name","godown","invoice_date","due_date","credit_days","tax_type","is_gst_invoice","cgst_amount","sgst_amount","igst_amount","net_total","total_pairs","grand_total","paid_amount","outstanding_amount","status","reminder_status","whatsapp_message_preview","quotation_reference"]&limit_page_length=50&order_by=creation desc'
         ),
         apiClient.get(
           '/api/resource/Distributor Quotation?fields=["name","distributor","distributor_name","quotation_date","valid_till","total_pairs","net_total","grand_total","status","whatsapp_message_preview"]&limit_page_length=50&order_by=creation desc'
@@ -78,21 +86,30 @@ export const SalesPage: React.FC = () => {
         apiClient.get(
           '/api/resource/Set Type?fields=["name","pairs_per_set"]&limit_page_length=10'
         ),
+        apiClient.get('/api/resource/Godown?fields=["name","godown_name"]&limit_page_length=20'),
       ]);
 
       if (invRes.status === 'fulfilled') setInvoices(invRes.value.data.data || []);
       if (qtnRes.status === 'fulfilled') setQuotations(qtnRes.value.data.data || []);
       if (distRes.status === 'fulfilled' && distRes.value.data.data?.length > 0) {
-        setDistributors(distRes.value.data.data);
-        setSelectedDistributor((prev) => prev || distRes.value.data.data[0].name);
-        setQtnDistributor((prev) => prev || distRes.value.data.data[0].name);
+        const loaded = distRes.value.data.data;
+        setDistributors(loaded);
+        setSelectedDistributor((prev) => (loaded.some((d: any) => d.name === prev) ? prev : loaded[0].name));
+        setQtnDistributor((prev) => (loaded.some((d: any) => d.name === prev) ? prev : loaded[0].name));
+      }
+      if (godRes.status === 'fulfilled' && godRes.value.data.data?.length > 0) {
+        const loaded = godRes.value.data.data;
+        setGodowns(loaded);
+        setSelectedGodown((prev) => (loaded.some((g: any) => g.name === prev) ? prev : loaded[0].name));
       }
       if (varRes.status === 'fulfilled' && varRes.value.data.data?.length > 0) {
-        setVariants(varRes.value.data.data);
-        setSelectedVariant((prev) => prev || varRes.value.data.data[0].name);
-        setQtnVariant((prev) => prev || varRes.value.data.data[0].name);
-        setRatePerPair(String(varRes.value.data.data[0].selling_price || 650));
-        setQtnRate(String(varRes.value.data.data[0].selling_price || 650));
+        const loaded = varRes.value.data.data;
+        setVariants(loaded);
+        setSelectedVariant((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        setQtnVariant((prev) => (loaded.some((v: any) => v.name === prev) ? prev : loaded[0].name));
+        const firstPrice = loaded[0].selling_price || 650;
+        setRatePerPair(String(firstPrice));
+        setQtnRate(String(firstPrice));
       }
       if (setRes.status === 'fulfilled') setSetTypes(setRes.value.data.data || []);
     } catch (err) {
@@ -171,8 +188,9 @@ export const SalesPage: React.FC = () => {
 
       await apiClient.post('/api/resource/Sales Invoice', {
         distributor: selectedDistributor,
+        godown: selectedGodown,
         invoice_date: invoiceDateStr,
-        posting_time: '12:00:00',
+        posting_time: new Date().toTimeString().split(' ')[0],
         due_date: dueDateStr,
         credit_days: creditDays,
         is_gst_invoice: isGst ? 1 : 0,
@@ -667,18 +685,35 @@ export const SalesPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Tax / GST Type
+                    Dispatch Godown (Stock Minus) *
                   </label>
                   <select
-                    value={taxType}
-                    onChange={(e) => setTaxType(e.target.value)}
+                    value={selectedGodown}
+                    onChange={(e) => setSelectedGodown(e.target.value)}
                     className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                   >
-                    <option value="Intra-State (CGST + SGST)">Intra-State (9% CGST + 9% SGST)</option>
-                    <option value="Inter-State (IGST)">Inter-State (18% IGST)</option>
-                    <option value="Non-GST / Exempt">Non-GST / Exempt</option>
+                    {godowns.map((g) => (
+                      <option key={g.name} value={g.name}>
+                        {g.godown_name || g.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Tax / GST Type
+                </label>
+                <select
+                  value={taxType}
+                  onChange={(e) => setTaxType(e.target.value)}
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
+                >
+                  <option value="Intra-State (CGST + SGST)">Intra-State (9% CGST + 9% SGST)</option>
+                  <option value="Inter-State (IGST)">Inter-State (18% IGST)</option>
+                  <option value="Non-GST / Exempt">Non-GST / Exempt</option>
+                </select>
               </div>
 
               <div>
