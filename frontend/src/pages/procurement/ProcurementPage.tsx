@@ -171,6 +171,22 @@ export const ProcurementPage: React.FC = () => {
     }
   };
 
+  const handleGrnPoChange = (poName: string) => {
+    setGrnPoRef(poName);
+    if (!poName) return;
+    const foundPo = pos.find((p) => p.name === poName);
+    if (foundPo) {
+      if (foundPo.vendor) setGrnVendor(foundPo.vendor);
+      if (foundPo.target_godown || foundPo.godown) setGrnGodown(foundPo.target_godown || foundPo.godown);
+      const poPairs = foundPo.total_pairs || foundPo.total_ordered_pairs;
+      if (poPairs) {
+        setGrnReceivedPairs(String(poPairs));
+        setGrnAcceptedPairs(String(poPairs));
+        setGrnRejectedPairs('0');
+      }
+    }
+  };
+
   const handleCreateVendor = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -228,6 +244,8 @@ export const ProcurementPage: React.FC = () => {
             product_design: v?.product_design || 'KF-101',
             product_variant: poVariant,
             total_pairs: pairs,
+            sets_count: Math.max(1, Math.floor(pairs / 4)),
+            pairs_per_set: 4,
             rate_per_pair: rate,
             amount: amount,
           },
@@ -792,13 +810,13 @@ export const ProcurementPage: React.FC = () => {
                 </label>
                 <select
                   value={grnPoRef}
-                  onChange={(e) => setGrnPoRef(e.target.value)}
+                  onChange={(e) => handleGrnPoChange(e.target.value)}
                   className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150 cursor-pointer"
                 >
                   <option value="">Direct Inward (Without PO)</option>
                   {pos.map((p) => (
                     <option key={p.name} value={p.name}>
-                      {p.name} — {p.vendor_name || p.vendor} ({p.total_ordered_pairs} pairs)
+                      {p.name} — {p.vendor_name || p.vendor} ({p.total_pairs || p.total_ordered_pairs || 0} pairs)
                     </option>
                   ))}
                 </select>
