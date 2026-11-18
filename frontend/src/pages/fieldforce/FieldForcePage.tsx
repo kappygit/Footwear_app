@@ -484,25 +484,25 @@ export const FieldForcePage: React.FC = () => {
                               {rankBadge}
                             </span>
                           </td>
-                          <td className="py-3.5 px-6 min-w-[280px]">
+                          <td className="py-3.5 px-6 whitespace-nowrap min-w-[260px]">
                             <div className="font-semibold text-slate-900 flex items-center gap-2">
                               <span>{rep.name}</span>
                               <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                                 {rep.employee_code}
                               </span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-500 mt-1">
+                            <div className="mt-1 space-y-0.5">
                               {rep.mobile && (
-                                <span className="inline-flex items-center gap-1.5 font-mono whitespace-nowrap text-slate-600 text-[11px]">
+                                <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-600 whitespace-nowrap">
                                   <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-                                  <span>{rep.mobile}</span>
-                                </span>
+                                  <span className="whitespace-nowrap">{rep.mobile}</span>
+                                </div>
                               )}
                               {rep.email && (
-                                <span className="inline-flex items-center gap-1.5 text-slate-400 text-[11px] truncate max-w-[210px]" title={rep.email}>
+                                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 truncate max-w-[240px]" title={rep.email}>
                                   <Mail className="w-3 h-3 text-slate-400 shrink-0" />
                                   <span className="truncate">{rep.email}</span>
-                                </span>
+                                </div>
                               )}
                             </div>
                           </td>

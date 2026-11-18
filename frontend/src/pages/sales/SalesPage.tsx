@@ -268,9 +268,11 @@ export const SalesPage: React.FC = () => {
         docstatus: 0,
         items: [
           {
+            product_design: (v as any)?.product_design || 'KF-101',
             product_variant: qtnVariant,
             item_name: v?.variant_name || qtnVariant,
             set_type: qtnSetType,
+            sets_count: qtnSets,
             number_of_sets: qtnSets,
             pairs_per_set: pairsPerSet,
             total_pairs: qtnTotalPairs,
