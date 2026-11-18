@@ -18,9 +18,10 @@ const DEFAULT_GODOWNS = [
 ];
 
 const DEFAULT_VENDORS = [
-  { name: 'VND-00001', vendor_name: 'Apex Soles Pvt Ltd', contact_person: 'Rajesh Solanki', mobile: '9825012345', city: 'Agra', gst_number: '09AAACA1234A1Z5', credit_days: 30 },
-  { name: 'VND-00002', vendor_name: 'Classic Polymers & Eva', contact_person: 'Bhavin Patel', mobile: '9825054321', city: 'Bhavnagar', gst_number: '24AAACC5678B1Z2', credit_days: 45 },
-  { name: 'VND-00003', vendor_name: 'Gujarat Straps & Buckles', contact_person: 'Manoj Rathod', mobile: '9879011223', city: 'Rajkot', gst_number: '24AAACG9012C1Z8', credit_days: 30 },
+  { name: 'VND-00001', vendor_name: 'Apex Leather Goods Pvt Ltd', contact_person: 'Manoj Sharma', mobile: '9820011223', city: 'Agra', gstin: '27AABCA1234F1Z5' },
+  { name: 'VND-00002', vendor_name: 'Classic Polymers & EVA', contact_person: 'Bhavin Patel', mobile: '9825054321', city: 'Bhavnagar', gstin: '24AAACC5678B1Z2' },
+  { name: 'VND-00003', vendor_name: 'Gujarat Straps & Buckles', contact_person: 'Manoj Rathod', mobile: '9879011223', city: 'Rajkot', gstin: '24AAACG9012C1Z8' },
+  { name: 'VND-00004', vendor_name: 'Kisan Rubber & Soles', contact_person: 'Harpreet Singh', mobile: '9814099887', city: 'Jalandhar', gstin: '03AAACK3456D1Z1' },
 ];
 
 const DEFAULT_VARIANTS = [
@@ -95,7 +96,7 @@ export const ProcurementPage: React.FC = () => {
           '/api/resource/Purchase Order?fields=["name","vendor","vendor_name","po_date","expected_delivery_date","target_godown","total_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
         ),
         apiClient.get(
-          '/api/resource/Vendor?fields=["name","vendor_name","contact_person","mobile","city","gst_number","credit_days"]&limit_page_length=50'
+          '/api/resource/Vendor?fields=["name","vendor_name","contact_person","mobile","city","state","gstin","email"]&limit_page_length=50'
         ),
         apiClient.get(
           '/api/resource/Vendor Return?fields=["name","vendor","vendor_name","godown","return_date","return_reason","total_return_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
@@ -180,8 +181,7 @@ export const ProcurementPage: React.FC = () => {
         mobile: vendorMobile,
         email: vendorEmail,
         city: vendorCity,
-        gst_number: vendorGst,
-        credit_days: parseInt(vendorCreditDays, 10) || 30,
+        gstin: vendorGst,
       });
 
       showToast(`Vendor ${vendorName} registered!`, 'success', 'Vendor Created');
@@ -189,6 +189,9 @@ export const ProcurementPage: React.FC = () => {
       setVendorName('');
       setVendorContact('');
       setVendorMobile('');
+      setVendorEmail('');
+      setVendorCity('');
+      setVendorGst('');
       fetchProcurementData();
     } catch (err: any) {
       console.error('Vendor creation error:', err);
@@ -636,7 +639,7 @@ export const ProcurementPage: React.FC = () => {
                       {v.city || '—'}
                     </td>
                     <td className="py-3.5 px-6 text-slate-600 font-mono text-[11px]">
-                      {v.gst_number || '—'}
+                      {v.gstin || v.gst_number || '—'}
                     </td>
                     <td className="py-3.5 px-6 text-right font-medium text-slate-800 tabular-nums">
                       {v.credit_days || 30} days
