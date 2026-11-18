@@ -90,7 +90,7 @@ export const ProcurementPage: React.FC = () => {
     try {
       const [grnRes, poRes, venRes, retRes, godRes, varRes] = await Promise.allSettled([
         apiClient.get(
-          '/api/resource/Goods Receipt Note?fields=["name","vendor","vendor_name","purchase_order","godown","posting_date","total_received_pairs","total_accepted_pairs","total_rejected_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
+          '/api/resource/Goods Receipt Note?fields=["name","vendor","purchase_order","godown","posting_date","total_received_pairs","total_accepted_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
         ),
         apiClient.get(
           '/api/resource/Purchase Order?fields=["name","vendor","vendor_name","po_date","expected_delivery_date","target_godown","total_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
@@ -520,7 +520,7 @@ export const ProcurementPage: React.FC = () => {
                         {g.name}
                       </td>
                       <td className="py-3.5 px-6 font-medium text-slate-800">
-                        {g.vendor_name || g.vendor}
+                        {vendors.find((v) => v.name === g.vendor)?.vendor_name || g.vendor_name || g.vendor}
                       </td>
                       <td className="py-3.5 px-6 text-slate-600">
                         {g.godown}
@@ -535,7 +535,9 @@ export const ProcurementPage: React.FC = () => {
                         {g.total_accepted_pairs} prs
                       </td>
                       <td className="py-3.5 px-6 text-right font-semibold text-rose-700 tabular-nums">
-                        {g.total_rejected_pairs > 0 ? `${g.total_rejected_pairs} prs` : '0'}
+                        {((g.total_received_pairs || 0) - (g.total_accepted_pairs || 0)) > 0
+                          ? `${(g.total_received_pairs || 0) - (g.total_accepted_pairs || 0)} prs`
+                          : '0'}
                       </td>
                       <td className="py-3.5 px-6 text-right font-semibold text-slate-900 tabular-nums">
                         ₹{Number(g.total_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
