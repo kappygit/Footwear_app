@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
   Filter,
   Search,
+  Clock,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -38,6 +39,55 @@ const DEFAULT_DISTRIBUTORS = [
   { name: 'DST-00002', distributor_name: 'Metro Walk Footwear', city: 'Surat' },
   { name: 'DST-00003', distributor_name: 'Bharat Footwear Store', city: 'Rajkot' },
 ];
+
+const formatTransactionTime = (creationStr?: string, postingDate?: string, postingTime?: string) => {
+  let formattedTime = postingTime ? postingTime.slice(0, 5) : '12:00';
+  if (postingTime) {
+    const parts = postingTime.split(':');
+    if (parts.length >= 2) {
+      const h = parseInt(parts[0], 10);
+      const m = parts[1];
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 || 12;
+      formattedTime = `${h12}:${m} ${ampm}`;
+    }
+  }
+
+  let timeAgo = '';
+  let isJustNow = false;
+
+  if (creationStr) {
+    const parsed = new Date(creationStr.replace(' ', 'T'));
+    if (!isNaN(parsed.getTime())) {
+      const diffSecs = Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 1000));
+      if (diffSecs < 60) {
+        timeAgo = 'Just now';
+        isJustNow = true;
+      } else if (diffSecs < 3600) {
+        const m = Math.floor(diffSecs / 60);
+        timeAgo = `${m} min${m > 1 ? 's' : ''} ago`;
+        isJustNow = m <= 5;
+      } else if (diffSecs < 86400) {
+        const h = Math.floor(diffSecs / 3600);
+        timeAgo = `${h} hr${h > 1 ? 's' : ''} ago`;
+      } else {
+        const d = Math.floor(diffSecs / 86400);
+        timeAgo = d === 1 ? 'Yesterday' : `${d} days ago`;
+      }
+    }
+  }
+
+  if (!timeAgo) {
+    const today = new Date().toISOString().split('T')[0];
+    timeAgo = postingDate === today ? 'Today' : (postingDate || '');
+  }
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const isToday = postingDate === todayStr;
+  const dateDisplay = isToday ? 'Today' : postingDate;
+
+  return { formattedTime, timeAgo, dateDisplay, isJustNow };
+};
 
 export const InventoryPage: React.FC = () => {
   const { showToast } = useToast();
@@ -92,7 +142,7 @@ export const InventoryPage: React.FC = () => {
           '/api/resource/Distributor Dispatch?fields=["name","distributor","distributor_name","dispatch_date","godown","transporter_name","vehicle_no","lr_no","total_pairs","total_amount","status","docstatus"]&limit_page_length=50&order_by=creation desc'
         ),
         apiClient.get(
-          '/api/resource/Stock Ledger Entry?fields=["name","posting_date","posting_time","product_variant","item_code","godown","actual_qty","qty_after_transaction","valuation_rate","voucher_type","voucher_no","remarks"]&order_by=creation desc&limit_page_length=100'
+          '/api/resource/Stock Ledger Entry?fields=["name","creation","posting_date","posting_time","product_variant","item_code","godown","actual_qty","qty_after_transaction","valuation_rate","voucher_type","voucher_no","remarks"]&order_by=creation desc&limit_page_length=100'
         ),
       ]);
 
@@ -557,13 +607,60 @@ export const InventoryPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Quick Metrics Bar */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Latest Transaction</p>
+                <p className="text-xs font-semibold text-slate-900 truncate mt-0.5">
+                  {ledgerEntries.length > 0 ? (
+                    <>
+                      {ledgerEntries[0].voucher_type} #{ledgerEntries[0].voucher_no} (
+                      {formatTransactionTime(ledgerEntries[0].creation, ledgerEntries[0].posting_date, ledgerEntries[0].posting_time).timeAgo}
+                      )
+                    </>
+                  ) : (
+                    'No transactions'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <ArrowDownLeft className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Inward Stock</p>
+                <p className="text-sm font-bold text-emerald-700 mt-0.5 tabular-nums">
+                  +{ledgerEntries.filter((e) => (e.actual_qty || 0) > 0).reduce((acc, curr) => acc + (curr.actual_qty || 0), 0)} pairs
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center shrink-0">
+                <ArrowUpRight className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Outward Billed</p>
+                <p className="text-sm font-bold text-rose-700 mt-0.5 tabular-nums">
+                  {ledgerEntries.filter((e) => (e.actual_qty || 0) < 0).reduce((acc, curr) => acc + (curr.actual_qty || 0), 0)} pairs
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Ledger Table */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
-                    <th className="py-3.5 px-6 font-semibold">Posting Time</th>
+                    <th className="py-3.5 px-6 font-semibold">Transaction Time</th>
                     <th className="py-3.5 px-6 font-semibold">Movement Type</th>
                     <th className="py-3.5 px-6 font-semibold">Voucher Ref</th>
                     <th className="py-3.5 px-6 font-semibold">Godown</th>
@@ -615,9 +712,35 @@ export const InventoryPage: React.FC = () => {
                         const isPlus = (entry.actual_qty || 0) > 0;
                         return (
                           <tr key={entry.name} className="hover:bg-slate-50/80 transition-colors duration-150">
-                            <td className="py-3.5 px-6 text-slate-500 font-mono text-[11px] tabular-nums whitespace-nowrap">
-                              <div>{entry.posting_date}</div>
-                              <div className="text-[10px] text-slate-400">{entry.posting_time || '12:00:00'}</div>
+                            <td className="py-3.5 px-6 whitespace-nowrap">
+                              {(() => {
+                                const { formattedTime, timeAgo, dateDisplay, isJustNow } = formatTransactionTime(
+                                  entry.creation,
+                                  entry.posting_date,
+                                  entry.posting_time
+                                );
+                                return (
+                                  <div className="space-y-0.5">
+                                    <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-900">
+                                      <Clock className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                                      <span>{formattedTime}</span>
+                                      {isJustNow && (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                          JUST NOW
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 flex items-center gap-1">
+                                      <span className="font-medium text-slate-700">{dateDisplay}</span>
+                                      <span>•</span>
+                                      <span className={isJustNow ? 'text-emerald-600 font-semibold' : 'text-slate-400 font-normal'}>
+                                        {timeAgo}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </td>
 
                             <td className="py-3.5 px-6 whitespace-nowrap">
