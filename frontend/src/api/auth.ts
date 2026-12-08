@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { ApiError } from './errors';
 
 export interface UserSession {
   user: string;
@@ -23,8 +24,11 @@ export const authApi = {
         return res.data.message.user;
       }
       return null;
-    } catch {
-      return null;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        return null;
+      }
+      throw error;
     }
   },
 };

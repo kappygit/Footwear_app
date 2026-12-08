@@ -41,13 +41,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
   };
 
   return (
-    <header className="h-14 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20 bg-white/90 backdrop-blur-xs border-b border-gray-200">
+    <header className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-gray-200 shadow-xs">
       {/* Left: Mobile Menu + Search */}
       <div className="flex items-center gap-3">
         {onToggleMobileSidebar && (
           <button
             onClick={onToggleMobileSidebar}
-            className="lg:hidden p-2 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+            className="lg:hidden p-2 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
             aria-label="Open sidebar"
           >
             <Menu className="w-4 h-4" />
@@ -55,14 +55,14 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
         )}
 
         <div className="relative w-48 sm:w-72 lg:w-80">
-          <div className="flex items-center gap-2 h-8 px-2.5 bg-gray-50 border border-gray-300 rounded-md text-xs text-gray-700 shadow-xs focus-within:ring-2 focus-within:ring-primary-500/20 focus-within:border-primary-500 focus-within:bg-white transition-colors duration-150">
+          <div className="flex items-center gap-2 h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus-within:ring-2 focus-within:ring-primary-500/20 focus-within:border-primary-500 focus-within:bg-white transition-colors duration-150">
             <Search className="w-3.5 h-3.5 text-gray-400 shrink-0" />
             <input
               type="text"
               placeholder="Search inventory, orders..."
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              className="w-full bg-transparent text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none"
+              className="w-full bg-transparent text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none"
             />
             <div className="hidden sm:flex items-center gap-0.5 px-1 py-0.2 rounded bg-white text-gray-400 font-mono text-[10px] shrink-0 border border-gray-200">
               <Command className="w-2.5 h-2.5" />
@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
       {/* Right: Telemetry + Notifications + Profile Popover */}
       <div className="flex items-center gap-2 sm:gap-3">
         {/* Status Pills (Desktop & Tablet) */}
-        <div className="hidden md:flex items-center h-8 bg-white border border-gray-200 rounded-md text-xs text-gray-600 divide-x divide-gray-200 shadow-xs">
+        <div className="hidden md:flex items-center h-9 bg-white border border-gray-200 rounded-lg text-xs text-gray-600 divide-x divide-gray-200">
           <div className="flex items-center gap-1.5 px-2.5 py-1 font-medium hover:bg-gray-50 cursor-pointer transition-colors">
             <span className="w-1.5 h-1.5 rounded-full bg-primary-600 shrink-0" />
             <span className="text-gray-700">Central Godown</span>
@@ -95,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
 
         {/* Notifications */}
         <button
-          className="w-8 h-8 rounded-md bg-white border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors relative flex items-center justify-center shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-primary-500"
+          className="w-9 h-9 rounded-lg bg-white border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors relative flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-primary-500"
           title="Notifications"
           aria-label="Notifications"
         >
@@ -107,7 +107,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileSidebar }) => {
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className={`flex items-center gap-2 h-8 px-2.5 rounded-md border text-xs font-medium transition-colors cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-primary-500 ${
+            className={`flex items-center gap-2 h-9 px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary-500 ${
               isDropdownOpen
                 ? 'bg-gray-50 border-gray-300 text-gray-900'
                 : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'

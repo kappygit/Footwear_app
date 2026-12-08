@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Layers, Lock, User, AlertCircle, ArrowRight, Eye } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../../components/ui/Button';
+import { getErrorMessage } from '../../api/errors';
 
 export const LoginPage: React.FC = () => {
   const { login, enterDemoMode } = useAuth();
@@ -19,14 +20,10 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const success = await login(username, password);
-      if (success) {
-        navigate('/');
-      } else {
-        setError('Invalid login credentials. Enter your Frappe password, or click "Explore ERP in Preview Mode" below.');
-      }
-    } catch {
-      setError('Connection to backend failed. Please verify Frappe bench is running.');
+      await login(username, password);
+      navigate('/');
+    } catch (error) {
+      setError(getErrorMessage(error, 'Unable to sign in. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -41,14 +38,16 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center px-4 font-sans">
       <div className="w-full max-w-sm bg-white rounded-lg shadow-sm p-6 sm:p-8 border border-gray-200">
         {/* Brand Header */}
-        <div className="text-center mb-6">
-          <div className="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center text-white mx-auto mb-3 shadow-xs">
-            <Layers className="w-5 h-5" />
+        <div className="mb-6">
+          <div className="flex items-center justify-center gap-2.5 mb-1.5">
+            <div className="w-8 h-8 bg-primary-600 rounded-md flex items-center justify-center text-white shrink-0">
+              <Layers className="w-4 h-4" />
+            </div>
+            <h1 className="text-lg font-semibold text-gray-900 tracking-tight">
+              Karishma Footwear ERP
+            </h1>
           </div>
-          <h1 className="text-xl font-semibold text-gray-900 tracking-tight">
-            Karishma Footwear ERP
-          </h1>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-gray-600 text-center">
             Sign in to access your enterprise dashboard
           </p>
         </div>
@@ -66,14 +65,14 @@ export const LoginPage: React.FC = () => {
               Frappe Username / Email
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-gray-400 absolute left-3 top-2.5 pointer-events-none" />
+              <User className="w-4 h-4 text-gray-500 absolute left-3 top-2.5 pointer-events-none" />
               <input
                 type="text"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Administrator"
-                className="w-full h-9 pl-9 pr-3 text-xs text-gray-900 bg-white border border-gray-300 rounded-md shadow-xs focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors"
+                className="w-full h-9 pl-9 pr-3 text-xs text-gray-900 placeholder-gray-500 bg-white border border-gray-300 rounded-md shadow-xs focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors"
               />
             </div>
           </div>
@@ -83,13 +82,13 @@ export const LoginPage: React.FC = () => {
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-2.5 pointer-events-none" />
+              <Lock className="w-4 h-4 text-gray-500 absolute left-3 top-2.5 pointer-events-none" />
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter Frappe password"
-                className="w-full h-9 pl-9 pr-3 text-xs text-gray-900 bg-white border border-gray-300 rounded-md shadow-xs focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors"
+                className="w-full h-9 pl-9 pr-3 text-xs text-gray-900 placeholder-gray-500 bg-white border border-gray-300 rounded-md shadow-xs focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors"
               />
             </div>
           </div>
@@ -118,11 +117,8 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <div className="mt-6 text-center">
-          <p className="text-[11px] text-gray-400">
-            Frappe Bench backend running at{' '}
-            <code className="bg-gray-100 px-1 py-0.5 rounded text-[10px] text-gray-600 font-mono">
-              http://192.168.29.171:8000
-            </code>
+          <p className="text-xs text-gray-500">
+            Frappe Bench connection is configured by the frontend environment.
           </p>
         </div>
       </div>

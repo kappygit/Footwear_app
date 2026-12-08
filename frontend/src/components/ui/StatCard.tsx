@@ -25,13 +25,13 @@ export const StatCard: React.FC<StatCardProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`bg-white border border-gray-200 rounded-lg p-5 shadow-xs ${className}`}>
+    <div className={`bg-white border border-gray-200 rounded-xl p-5 ${className}`}>
       <div className="flex items-start justify-between">
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-gray-500">
             {label}
           </p>
-          <p className="text-2xl font-semibold text-gray-900 tabular-nums">
+          <p className="text-2xl font-semibold tracking-tight text-gray-900 tabular-nums">
             {value}
           </p>
           {subtitle && (
@@ -44,7 +44,7 @@ export const StatCard: React.FC<StatCardProps> = ({
           )}
         </div>
         {icon && (
-          <div className="w-10 h-10 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 shrink-0">
+          <div className="text-gray-400 shrink-0 mt-0.5">
             {icon}
           </div>
         )}

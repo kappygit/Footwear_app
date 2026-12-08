@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { X, Printer, MessageSquare } from 'lucide-react';
 
@@ -74,7 +75,7 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, onClo
           <div className="flex items-center gap-2.5">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 h-9 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[10px] text-xs font-medium transition cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+              className="flex items-center gap-1.5 h-9 px-3.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-xs font-medium transition cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / Save PDF</span>
@@ -122,7 +123,7 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, onClo
               </div>
 
               <div className="text-right">
-                <span className="inline-block border-2 border-slate-900 px-3 py-1 font-black text-xs uppercase tracking-wider bg-slate-50">
+                <span className="inline-block border-2 border-slate-900 px-3 py-1 font-bold text-xs bg-slate-50">
                   {isGst ? 'Tax Invoice' : 'Bill of Supply'}
                 </span>
                 <p className="text-[10px] text-slate-500 mt-2 font-medium">Original for Recipient</p>
@@ -284,7 +285,7 @@ export const TaxInvoiceModal: React.FC<TaxInvoiceModalProps> = ({ invoice, onClo
               )}
 
               <div className="border-t-2 border-slate-900 pt-2 flex justify-between items-center">
-                <span className="font-black text-xs text-slate-950 uppercase tracking-wider">Grand Total (INR):</span>
+                <span className="font-bold text-xs text-slate-950">Grand Total (INR):</span>
                 <span className="text-base font-black text-slate-950">
                   ₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </span>

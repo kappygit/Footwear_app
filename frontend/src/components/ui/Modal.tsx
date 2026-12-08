@@ -71,7 +71,7 @@ export const Modal: React.FC<ModalProps> = ({
         aria-label={title}
         className={`
           relative w-full ${sizeStyles[size]}
-          bg-white rounded-xl shadow-xl border border-gray-200
+          bg-white rounded-2xl shadow-xl border border-gray-200
           flex flex-col max-h-[90vh]
           animate-in fade-in zoom-in-95 duration-150
         `}
@@ -79,9 +79,9 @@ export const Modal: React.FC<ModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-gray-100">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-gray-900">{title}</h2>
             {description && (
-              <p className="text-xs text-gray-500 mt-1">{description}</p>
+              <p className="text-sm text-gray-500 mt-1">{description}</p>
             )}
           </div>
           <button

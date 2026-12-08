@@ -165,7 +165,7 @@ export const CatalogPage: React.FC = () => {
               placeholder="Search SKU, color, barcode..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-10 pl-9 pr-4 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
+              className="w-full h-10 pl-9 pr-4 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-500 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
             />
           </div>
 
@@ -358,7 +358,7 @@ export const CatalogPage: React.FC = () => {
                     placeholder="e.g. KF-102 Sport Sandal"
                     value={designName}
                     onChange={(e) => setDesignName(e.target.value)}
-                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-500 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
                   />
                 </div>
                 <div>

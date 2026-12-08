@@ -83,3 +83,202 @@
 2026-11-18 07:48:08,553 ERROR scheduler Skipped queueing frappe.monitor.flush because it was found in queue for mahi.local
 2026-11-18 07:48:08,791 ERROR scheduler Skipped queueing frappe.integrations.doctype.google_calendar.google_calendar.sync because it was found in queue for mahi.local
 2026-11-18 07:48:09,038 ERROR scheduler Skipped queueing frappe.utils.global_search.sync_global_search because it was found in queue for mahi.local
+2026-11-18 09:42:51,118 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 09:43:51,278 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 09:44:51,327 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 09:45:51,476 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 09:46:51,528 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 09:47:51,652 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 09:48:51,760 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 09:49:51,786 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 09:50:51,858 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-11-18 12:39:16,923 ERROR scheduler Skipped queueing frappe.monitor.flush because it was found in queue for mahi.local
+2026-11-18 12:39:18,305 ERROR scheduler Skipped queueing frappe.email.queue.retry_sending_emails because it was found in queue for mahi.local
+2026-12-04 09:50:40,512 ERROR scheduler Exception in Enqueue Events for Site mahi.local
+Traceback (most recent call last):
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 649, in connect
+    sock = socket.create_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/socket.py", line 865, in create_connection
+    raise exceptions[0]
+  File "/home/subhash/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/socket.py", line 850, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 111] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 99, in enqueue_events_for_site
+    if is_scheduler_inactive():
+       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 143, in is_scheduler_inactive
+    if is_scheduler_disabled(verbose=verbose):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 156, in is_scheduler_disabled
+    frappe.db.get_single_value("System Settings", "enable_scheduler")
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 856, in get_single_value
+    ).run()
+      ^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/query_builder/utils.py", line 91, in execute_query
+    result = frappe.db.sql(query, params, *args, **kwargs)  # nosemgrep
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 221, in sql
+    self.connect()
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 112, in connect
+    self._conn: MariadbConnection | PostgresConnection = self.get_connection()
+                                                         ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 108, in get_connection
+    conn = self._get_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 114, in _get_connection
+    return self.create_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 117, in create_connection
+    return pymysql.connect(**self.get_connection_settings())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 361, in __init__
+    self.connect()
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 716, in connect
+    raise exc
+pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on '127.0.0.1' ([Errno 111] Connection refused)")
+2026-12-04 09:51:40,519 ERROR scheduler Exception in Enqueue Events for Site mahi.local
+Traceback (most recent call last):
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 649, in connect
+    sock = socket.create_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/socket.py", line 865, in create_connection
+    raise exceptions[0]
+  File "/home/subhash/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/socket.py", line 850, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 111] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 99, in enqueue_events_for_site
+    if is_scheduler_inactive():
+       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 143, in is_scheduler_inactive
+    if is_scheduler_disabled(verbose=verbose):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 156, in is_scheduler_disabled
+    frappe.db.get_single_value("System Settings", "enable_scheduler")
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 856, in get_single_value
+    ).run()
+      ^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/query_builder/utils.py", line 91, in execute_query
+    result = frappe.db.sql(query, params, *args, **kwargs)  # nosemgrep
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 221, in sql
+    self.connect()
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 112, in connect
+    self._conn: MariadbConnection | PostgresConnection = self.get_connection()
+                                                         ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 108, in get_connection
+    conn = self._get_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 114, in _get_connection
+    return self.create_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 117, in create_connection
+    return pymysql.connect(**self.get_connection_settings())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 361, in __init__
+    self.connect()
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 716, in connect
+    raise exc
+pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on '127.0.0.1' ([Errno 111] Connection refused)")
+2026-12-04 09:52:40,526 ERROR scheduler Exception in Enqueue Events for Site mahi.local
+Traceback (most recent call last):
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 649, in connect
+    sock = socket.create_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/socket.py", line 865, in create_connection
+    raise exceptions[0]
+  File "/home/subhash/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/socket.py", line 850, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 111] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 99, in enqueue_events_for_site
+    if is_scheduler_inactive():
+       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 143, in is_scheduler_inactive
+    if is_scheduler_disabled(verbose=verbose):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 156, in is_scheduler_disabled
+    frappe.db.get_single_value("System Settings", "enable_scheduler")
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 856, in get_single_value
+    ).run()
+      ^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/query_builder/utils.py", line 91, in execute_query
+    result = frappe.db.sql(query, params, *args, **kwargs)  # nosemgrep
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 221, in sql
+    self.connect()
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 112, in connect
+    self._conn: MariadbConnection | PostgresConnection = self.get_connection()
+                                                         ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 108, in get_connection
+    conn = self._get_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 114, in _get_connection
+    return self.create_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 117, in create_connection
+    return pymysql.connect(**self.get_connection_settings())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 361, in __init__
+    self.connect()
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 716, in connect
+    raise exc
+pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on '127.0.0.1' ([Errno 111] Connection refused)")
+2026-12-04 12:09:39,646 ERROR scheduler Exception in Enqueue Events for Site mahi.local
+Traceback (most recent call last):
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 649, in connect
+    sock = socket.create_connection(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/socket.py", line 865, in create_connection
+    raise exceptions[0]
+  File "/home/subhash/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/socket.py", line 850, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 111] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 99, in enqueue_events_for_site
+    if is_scheduler_inactive():
+       ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 143, in is_scheduler_inactive
+    if is_scheduler_disabled(verbose=verbose):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/utils/scheduler.py", line 156, in is_scheduler_disabled
+    frappe.db.get_single_value("System Settings", "enable_scheduler")
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 856, in get_single_value
+    ).run()
+      ^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/query_builder/utils.py", line 91, in execute_query
+    result = frappe.db.sql(query, params, *args, **kwargs)  # nosemgrep
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 221, in sql
+    self.connect()
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/database.py", line 112, in connect
+    self._conn: MariadbConnection | PostgresConnection = self.get_connection()
+                                                         ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 108, in get_connection
+    conn = self._get_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 114, in _get_connection
+    return self.create_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/apps/frappe/frappe/database/mariadb/database.py", line 117, in create_connection
+    return pymysql.connect(**self.get_connection_settings())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 361, in __init__
+    self.connect()
+  File "/home/subhash/mahi/backend/env/lib/python3.12/site-packages/pymysql/connections.py", line 716, in connect
+    raise exc
+pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on '127.0.0.1' ([Errno 111] Connection refused)")

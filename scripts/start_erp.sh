@@ -10,6 +10,9 @@ export NVM_DIR="$HOME/.nvm"
 
 echo "=== STARTING KARISHMA FOOTWEAR ERP PLATFORM ==="
 
+# 0. Ensure MariaDB is running
+sudo service mariadb start
+
 # 1. Start Frappe Bench if not running
 if pgrep -f "frappe.app" > /dev/null; then
     echo "✓ Frappe Bench backend is already running on http://192.168.29.171:8000"

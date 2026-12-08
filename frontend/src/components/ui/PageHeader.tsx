@@ -18,11 +18,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 ${className}`}>
+    <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7 ${className}`}>
       <div>
-        <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">{title}</h1>
         {description && (
-          <p className="text-sm text-gray-500 mt-0.5">{description}</p>
+          <p className="text-sm text-gray-500 mt-1">{description}</p>
         )}
       </div>
       {actions && (

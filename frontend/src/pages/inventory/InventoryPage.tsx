@@ -391,7 +391,7 @@ export const InventoryPage: React.FC = () => {
             placeholder="890123450001..."
             value={barcodeInput}
             onChange={(e) => setBarcodeInput(e.target.value)}
-            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-400 font-mono shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
+            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-500 font-mono shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all duration-150"
           />
           <button
             type="submit"
@@ -602,7 +602,7 @@ export const InventoryPage: React.FC = () => {
                 placeholder="Search SKU, Voucher #, remarks..."
                 value={ledgerSearch}
                 onChange={(e) => setLedgerSearch(e.target.value)}
-                className="w-full h-9 pl-8 pr-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                className="w-full h-9 pl-8 pr-3 bg-white border border-slate-200 rounded-[10px] text-xs text-slate-900 placeholder-slate-500 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
               />
             </div>
           </div>

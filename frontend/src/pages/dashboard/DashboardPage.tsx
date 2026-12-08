@@ -44,7 +44,7 @@ const formatINR = (val: number) => {
 // Tiny Native SVG Sparkline Component
 const Sparkline: React.FC<{ data: number[]; color?: string }> = ({
   data,
-  color = '#4F46E5',
+  color = 'var(--color-primary-600)',
 }) => {
   if (!data || data.length < 2) return null;
   const min = Math.min(...data);
@@ -209,7 +209,7 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Total Stock Pairs
             </span>
-            <Sparkline data={stockSparkline} color="#4F46E5" />
+            <Sparkline data={stockSparkline} />
           </div>
 
           <div className="mt-3 flex items-baseline gap-2">
@@ -249,7 +249,7 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Billed Pairs (Month)
             </span>
-            <Sparkline data={pairsSparkline} color="#4F46E5" />
+            <Sparkline data={pairsSparkline} />
           </div>
 
           <div className="mt-3 flex items-baseline gap-2">
@@ -289,7 +289,7 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Wholesale Revenue
             </span>
-            <Sparkline data={revSparkline} color="#4F46E5" />
+            <Sparkline data={revSparkline} />
           </div>
 
           <div className="mt-3 flex items-baseline gap-2">
@@ -328,7 +328,7 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Receivables (60-Day)
             </span>
-            <Sparkline data={outstandingSparkline} color="#059669" />
+            <Sparkline data={outstandingSparkline} color="var(--color-success-600)" />
           </div>
 
           <div className="mt-3 flex items-baseline gap-2">
@@ -404,21 +404,21 @@ export const DashboardPage: React.FC = () => {
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="indigoGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.18} />
-                    <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--color-primary-600)" stopOpacity={0.18} />
+                    <stop offset="95%" stopColor="var(--color-primary-600)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-gray-100)" />
                 <XAxis
                   dataKey="name"
-                  stroke="#94A3B8"
+                  stroke="var(--color-gray-400)"
                   fontSize={12}
                   tickLine={false}
-                  axisLine={{ stroke: '#E2E8F0' }}
+                  axisLine={{ stroke: 'var(--color-gray-200)' }}
                   dy={8}
                 />
                 <YAxis
-                  stroke="#94A3B8"
+                  stroke="var(--color-gray-400)"
                   fontSize={12}
                   tickLine={false}
                   axisLine={false}
@@ -449,7 +449,7 @@ export const DashboardPage: React.FC = () => {
                 <Area
                   type="monotone"
                   dataKey={metricView === 'pairs' ? 'pairs' : 'revenue'}
-                  stroke="#4F46E5"
+                  stroke="var(--color-primary-600)"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#indigoGradient)"

@@ -28,3 +28,75 @@ Backup Summary for mahi.local at 2026-11-18 11:30:02.807314
 Config  : ./mahi.local/private/backups/20261118_113001-mahi_local-site_config_backup.json 116.0B
 Database: ./mahi.local/private/backups/20261118_113001-mahi_local-database.sql.gz         339.3KiB
 Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261118_173005-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-18 17:30:10.840373
+Config  : ./mahi.local/private/backups/20261118_173005-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261118_173005-mahi_local-database.sql.gz         347.1KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261119_113003-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-19 11:30:03.989276
+Config  : ./mahi.local/private/backups/20261119_113003-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261119_113003-mahi_local-database.sql.gz         348.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261119_173002-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-19 17:30:03.683369
+Config  : ./mahi.local/private/backups/20261119_173002-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261119_173002-mahi_local-database.sql.gz         348.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261120_113003-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-20 11:30:03.823237
+Config  : ./mahi.local/private/backups/20261120_113003-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261120_113003-mahi_local-database.sql.gz         348.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261120_173003-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-20 17:30:04.614984
+Config  : ./mahi.local/private/backups/20261120_173003-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261120_173003-mahi_local-database.sql.gz         348.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261124_113003-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-24 11:30:05.066949
+Config  : ./mahi.local/private/backups/20261124_113003-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261124_113003-mahi_local-database.sql.gz         348.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261124_173002-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-24 17:30:03.658508
+Config  : ./mahi.local/private/backups/20261124_173002-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261124_173002-mahi_local-database.sql.gz         353.2KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261125_113009-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-25 11:30:17.222820
+Config  : ./mahi.local/private/backups/20261125_113009-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261125_113009-mahi_local-database.sql.gz         354.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261125_173003-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-25 17:30:05.086974
+Config  : ./mahi.local/private/backups/20261125_173003-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261125_173003-mahi_local-database.sql.gz         354.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261126_113003-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-26 11:30:04.755807
+Config  : ./mahi.local/private/backups/20261126_113003-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261126_113003-mahi_local-database.sql.gz         354.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261126_173003-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-26 17:30:03.955892
+Config  : ./mahi.local/private/backups/20261126_173003-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261126_173003-mahi_local-database.sql.gz         354.3KiB
+Backup for Site mahi.local has been successfully completed
+set -o pipefail; /usr/bin/mariadb-dump --user=_da8627e4787e18fa --host=127.0.0.1 --port=3306 --password=********** --single-transaction --quick --lock-tables=false _da8627e4787e18fa | /usr/bin/gzip >> ./mahi.local/private/backups/20261127_113009-mahi_local-database.sql.gz
+
+Backup Summary for mahi.local at 2026-11-27 11:30:14.692113
+Config  : ./mahi.local/private/backups/20261127_113009-mahi_local-site_config_backup.json 183.0B
+Database: ./mahi.local/private/backups/20261127_113009-mahi_local-database.sql.gz         354.3KiB
+Backup for Site mahi.local has been successfully completed

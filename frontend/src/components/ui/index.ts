@@ -7,7 +7,7 @@ export { Input } from './Input';
 export { Select } from './Select';
 export { Card, CardHeader, CardTitle, CardDescription, CardContent } from './Card';
 export { Badge } from './Badge';
-export { Table, Thead, Tbody, Tr, Th, Td } from './Table';
+export { Table, Thead, Tbody, Tr, Th, Td, TableHeader, TableBody, TableRow, TableHead, TableCell } from './Table';
 export { Modal } from './Modal';
 export { Tabs } from './Tabs';
 export { EmptyState } from './EmptyState';

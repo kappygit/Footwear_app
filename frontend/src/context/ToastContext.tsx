@@ -42,28 +42,23 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none select-none">
         {toasts.map((toast) => {
           let icon = <Info className="w-4 h-4 text-primary-600 shrink-0 mt-0.5" />;
-          let borderAccent = 'border-l-4 border-l-primary-500';
 
           if (toast.type === 'success') {
-            icon = <CheckCircle2 className="w-4 h-4 text-success-600 shrink-0 mt-0.5" />;
-            borderAccent = 'border-l-4 border-l-success-500';
+            icon = <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />;
           } else if (toast.type === 'error') {
-            icon = <AlertCircle className="w-4 h-4 text-error-600 shrink-0 mt-0.5" />;
-            borderAccent = 'border-l-4 border-l-error-500';
+            icon = <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />;
           } else if (toast.type === 'warning') {
-            icon = <AlertTriangle className="w-4 h-4 text-warning-600 shrink-0 mt-0.5" />;
-            borderAccent = 'border-l-4 border-l-warning-500';
+            icon = <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />;
           }
 
           return (
             <div
               key={toast.id}
-              className={`
+              className="
                 pointer-events-auto p-3 bg-white rounded-lg border border-gray-200
-                shadow-md flex items-start gap-2.5 transition-all
+                shadow-lg flex items-start gap-2.5 transition-all
                 animate-in fade-in slide-in-from-top-2 duration-150
-                ${borderAccent}
-              `}
+              "
             >
               {icon}
               <div className="flex-1 min-w-0 text-xs">

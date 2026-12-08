@@ -288,7 +288,7 @@ export const ReportsPage: React.FC = () => {
             placeholder={`Search ${activeReport === 'outstanding' ? 'distributor or invoice...' : activeReport === 'stock' ? 'godown or SKU...' : 'lead or city...'}`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
+            className="w-full text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
           />
         </div>
 

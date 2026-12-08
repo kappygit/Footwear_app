@@ -24,7 +24,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="text-xs font-medium text-gray-700"
+            className="text-sm font-medium text-gray-700"
           >
             {label}
           </label>
@@ -34,14 +34,14 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             id={selectId}
             className={`
-              appearance-none w-full h-9 pl-3 pr-9 text-sm text-gray-900 bg-white
-              border rounded-md shadow-xs cursor-pointer
+              appearance-none w-full h-10 pl-3 pr-9 text-sm text-gray-900 bg-white
+              border rounded-lg shadow-xs cursor-pointer
               transition-colors duration-150
               focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500
               disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed
               ${error
                 ? 'border-error-500 focus:ring-error-500/20 focus:border-error-500'
-                : 'border-gray-300 hover:border-gray-400'
+                : 'border-gray-200 hover:border-gray-300'
               }
               ${className}
             `}

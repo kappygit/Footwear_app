@@ -416,7 +416,7 @@ export const FieldForcePage: React.FC = () => {
                 placeholder="Search executive by name, code or territory..."
                 value={repSearch}
                 onChange={(e) => setRepSearch(e.target.value)}
-                className="bg-transparent text-xs text-slate-900 placeholder-slate-400 focus:outline-none w-full"
+                className="bg-transparent text-xs text-slate-900 placeholder-slate-500 focus:outline-none w-full"
               />
               {repSearch && (
                 <button onClick={() => setRepSearch('')} className="text-slate-400 hover:text-slate-600 cursor-pointer">
