@@ -3,15 +3,15 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://quick-search-mature-empire.trycloudflare.com/api/:path*"
+      "destination": "https://town-haven-opposed-stay.trycloudflare.com/api/:path*"
     },
     {
       "source": "/files/:path*",
-      "destination": "https://quick-search-mature-empire.trycloudflare.com/files/:path*"
+      "destination": "https://town-haven-opposed-stay.trycloudflare.com/files/:path*"
     },
     {
       "source": "/private/files/:path*",
-      "destination": "https://quick-search-mature-empire.trycloudflare.com/private/files/:path*"
+      "destination": "https://town-haven-opposed-stay.trycloudflare.com/private/files/:path*"
     },
     {
       "source": "/((?!api/|files/|private/).*)",
